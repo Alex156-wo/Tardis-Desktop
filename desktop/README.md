@@ -1,4 +1,4 @@
-# TARDIS Desktop · 0.5 prototype
+# TARDIS Desktop · 0.6 prototype
 Unofficial, free, non-commercial fan project; no affiliation with BBC/BBC Studios. Original franchise rights belong to their respective owners. All scene geometry and particles in this prototype are generated locally; no imported film or audio assets.
 
 ## Preview now
@@ -23,6 +23,11 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 - Travels every 15 minutes; up to 12 missed trips reconstructed after returning. Recent 80 travel logs and 50 fictional messages are saved locally. Manual time jumps are allowed and do not award random travel relics.
 - A gold diamond occasionally appears among stars; hover near it for ~0.55 seconds to collect stardust. Every third capture adds a random relic; autonomous travel has a chance to discover one too. Six collectible types, no streaks or penalties.
 - All messages and descriptions are original preset fan text, no live AI. Local storage persistence on actual desktop devices remains to be tested. No OS notifications.
+
+## Cosmic ecology / 宇宙生态
+- Eight procedural encounters: ringed planet, comet, binary stars, meteor shower, temporal rift, gravity anomaly, stylized Dalek saucer and Cyber fleet. One encounter at a time, weighted random schedule after the first planet; no downloaded images or audio.
+- Star map marks five fictional destinations, current location and visited locations. Encounter log and sightings persist locally. Postcards use procedural illustrations and preset character text; maximum 60 cards. Legacy V0.4/V0.5 archive state is extended without changing its storage key.
+- Browser-only event preview selector tests each encounter immediately without awarding items or sightings. Native archive remains a snapshot. Native desktop behavior and browser visual quality still require hands-on testing.
 
 ## Prototype behavior
 - Perspective-projected dust with depth, parallax and damped cursor displacement.

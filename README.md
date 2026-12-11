@@ -4,7 +4,7 @@
 
 A lightweight, offline, interactive sci-fi desktop wallpaper for Windows and macOS. A drifting, translucent TARDIS and a perspective starfield respond to your mouse. No login, AI API, or internet required by the wallpaper.
 
-**Status: v0.5 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
+**Status: v0.6 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
 
 ## Download / 下载
 
@@ -22,6 +22,10 @@ Use the system tray / menu bar for performance profiles, fullscreen auto-pause, 
 ## Local universe / 离线宇宙
 
 Open Archive from the system menu to view travel records, original fictional messages, and your collection in a translucent glass interface, with interactive relic and transmission details. Occasionally a gold diamond appears in the stars: hover near it to capture stardust. Autonomous journeys continue via bounded offline catch-up. No mandatory tasks or streak penalties.
+
+## Cosmic ecology
+
+Eight procedural cosmic encounters, a navigable fictional star map and collectible illustrated postcards. The HTML preview includes an event selector for testing without modifying collection data.
 
 ## Build and limitations
 
