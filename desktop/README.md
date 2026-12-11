@@ -1,4 +1,4 @@
-# TARDIS Desktop · 0.6.1 prototype
+# TARDIS Desktop · 0.7 prototype
 Unofficial, free, non-commercial fan project; no affiliation with BBC/BBC Studios. Original franchise rights belong to their respective owners. All scene geometry and particles in this prototype are generated locally; no imported film or audio assets.
 
 ## Preview now
@@ -29,6 +29,10 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 - Local Monday–Sunday week: three randomly selected distinct days with random thresholds between 08:00 and 21:00 local time. An active wallpaper can trigger once on each selected day after its threshold, never more than three per week. Missed days are not replayed. The schedule and consumed dates are persisted locally.
 - Real showers unlock one private wish for that local day. Wishes are stored in the local archive; native windows submit through the wallpaper host. HTML preview button simulates a shower and a non-persistent wish, without consuming quota.
 - Star map and illustrated postcards remain; former overlay encounter data is retained but no longer listed as active encounter categories. Native archive is a snapshot, reopen to refresh. Local storage and native interaction require hands-on verification.
+
+## Hidden stories / 隐藏谜案
+- Twelve original fan-fiction cases inspired by Doctor Who, each with three investigation stages, two choices per stage, two final outcomes, and a unique collectible reward. Choices are recorded; earlier choices do not branch the next stage in this version. First case arrives after startup; subsequent cases at most one per local day and three concurrent unfinished cases. Stages unlock after 4/12 hours, or 1/3 hours with a related collectible. No items consumed, no missable deadlines.
+- Browser-only story demo permits choosing any case and testing all three stages instantly. Demo state is isolated from real archive. Native interactive archive submits choices to main wallpaper through validated local message bridge; reopen to refresh snapshots. No network or AI. Existing collection and wish records are retained.
 
 ## Prototype behavior
 - Perspective-projected dust with depth, parallax and damped cursor displacement.

@@ -97,6 +97,11 @@ sealed class Wallpaper : Form {
     if(dialog.IsDisposed||e.Source!="https://tardis.local/index.html")return;
     var message=e.TryGetWebMessageAsString();
     if(message=="archive-close"){dialog.Close();return;}
+    if(message.StartsWith("story:",StringComparison.Ordinal)){
+     try{var value=System.Text.Json.JsonSerializer.Serialize(message.Substring(6));var result=await web.ExecuteScriptAsync("wallpaper.acceptStory("+value+")");if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveStory("+result+")");}
+     catch{if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveStory({ok:false})");}
+     return;
+    }
     if(message.StartsWith("wish:",StringComparison.Ordinal)){
      try{var value=System.Text.Json.JsonSerializer.Serialize(message.Substring(5));var result=await web.ExecuteScriptAsync("wallpaper.acceptWish("+value+")");if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveWish("+result+")");}
      catch{if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveWish({ok:false})");}

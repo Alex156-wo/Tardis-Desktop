@@ -43,6 +43,7 @@ jobs:
         run: |
           python3 -c "import re,pathlib; s=pathlib.Path('desktop/scene/index.html').read_text(); pathlib.Path('/tmp/scene.js').write_text(re.search(r'<script>(.*?)</script>',s,re.S).group(1))"
           node --check /tmp/scene.js
+          node desktop/tests/stories.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: TARDIS-Desktop-offline-preview
