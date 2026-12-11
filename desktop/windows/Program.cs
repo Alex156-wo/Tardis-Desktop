@@ -23,11 +23,12 @@ sealed class Wallpaper : Form {
  readonly System.Windows.Forms.Timer timer = new(){Interval=50};
  bool ready, paused, busy, embedded, autoPause=true, rendering=true, locked=false; IntPtr host;
  string quality="balanced"; int ticks;
+ bool desktopGestures=true;
  const string SettingsKey=@"Software\TardisDesktop";
  const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
  const string RunName="TardisDesktop";
- void LoadSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);quality=(string?)k.GetValue("Quality")??"balanced";if(quality is not ("eco" or "balanced" or "high"))quality="balanced";autoPause=(int)(k.GetValue("AutoPause",1)??1)!=0;}
- void SaveSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);k.SetValue("Quality",quality);k.SetValue("AutoPause",autoPause?1:0);}
+ void LoadSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);quality=(string?)k.GetValue("Quality")??"balanced";if(quality is not ("eco" or "balanced" or "high"))quality="balanced";autoPause=(int)(k.GetValue("AutoPause",1)??1)!=0;desktopGestures=(int)(k.GetValue("DesktopGestures",1)??1)!=0;}
+ void SaveSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);k.SetValue("Quality",quality);k.SetValue("AutoPause",autoPause?1:0);k.SetValue("DesktopGestures",desktopGestures?1:0);}
  bool StartsAtLogin(){using var k=Registry.CurrentUser.OpenSubKey(RunKey);return k?.GetValue(RunName) is string;}
  void ToggleStartup(ToolStripMenuItem i){try{using var k=Registry.CurrentUser.CreateSubKey(RunKey);if(StartsAtLogin())k.DeleteValue(RunName,false);else k.SetValue(RunName,"\""+Application.ExecutablePath+"\"");i.Checked=StartsAtLogin();}catch(Exception ex){MessageBox.Show(ex.Message,"Startup setting");}}
  void SessionChanged(object sender,SessionSwitchEventArgs e){if(IsDisposed)return;try{BeginInvoke(new Action(()=>{if(e.Reason==SessionSwitchReason.SessionLock)locked=true;else if(e.Reason==SessionSwitchReason.SessionUnlock)locked=false;}));}catch{}}
@@ -49,6 +50,7 @@ sealed class Wallpaper : Form {
   menu.Items.Add(perf);
   var auto=new ToolStripMenuItem("Pause in fullscreen"){Checked=autoPause};
   auto.Click+=(_,_)=>{autoPause=!autoPause;auto.Checked=autoPause;SaveSettings();ticks=0;};menu.Items.Add(auto);
+  var gestures=new ToolStripMenuItem("Desktop gestures"){Checked=desktopGestures};gestures.Click+=async (_,_)=>{desktopGestures=!desktopGestures;gestures.Checked=desktopGestures;SaveSettings();await Script("wallpaper.desktopGestures("+(desktopGestures?"true":"false")+")");};menu.Items.Add(gestures);
   var startup=new ToolStripMenuItem("Launch at login"){Checked=StartsAtLogin()};startup.Click+=(_,_)=>ToggleStartup(startup);menu.Items.Add(startup);
   menu.Items.Add(new ToolStripSeparator());
   menu.Items.Add("Exit",null,(_,_)=>Close());tray.ContextMenuStrip=menu;
@@ -71,7 +73,7 @@ sealed class Wallpaper : Form {
    core.NewWindowRequested+=(_,e)=>e.Handled=true;
    core.WebResourceRequested+=(_,e)=>{if(!e.Request.Uri.StartsWith("https://tardis.local/",StringComparison.OrdinalIgnoreCase))e.Response=core.Environment.CreateWebResourceResponse(null,403,"Blocked","");};
    core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
-   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native()");await Script("wallpaper.quality(\'"+quality+"\')");timer.Start();};
+   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native();wallpaper.desktopGestures("+(desktopGestures?"true":"false")+")");await Script("wallpaper.quality(\'"+quality+"\')");timer.Start();};
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){MessageBox.Show("TARDIS Desktop could not start. Check the Microsoft WebView2 Runtime.\n"+ex.Message);Close();}
  }
@@ -123,7 +125,13 @@ sealed class Wallpaper : Form {
    if(embedded){var fg=Native.GetForegroundWindow();var cls=Native.ClassName(fg);inside&=cls is "Progman" or "WorkerW" or "Shell_TrayWnd";}
    string x=((double)pt.X/Math.Max(1,ClientSize.Width)).ToString("F4",CultureInfo.InvariantCulture);
    string y=((double)pt.Y/Math.Max(1,ClientSize.Height)).ToString("F4",CultureInfo.InvariantCulture);
-   if(embedded)await Script("wallpaper.pointer("+x+","+y+","+(inside?"true":"false")+")");
+   if(embedded){
+    // Poll only the left button; never install a global hook or consume a click.
+    bool down=(Native.GetAsyncKeyState(1)&0x8000)!=0;
+    var screen=Cursor.Position;var hit=Native.WindowFromPoint(new Native.POINT{X=screen.X,Y=screen.Y});var hitClass=Native.ClassName(hit);
+    bool desktopHit=inside&&(hitClass is "Progman" or "WorkerW" or "SHELLDLL_DefView" or "SysListView32");
+    await Script("wallpaper.pointer("+x+","+y+","+(inside?"true":"false")+");wallpaper.gestureInput("+(down?"true":"false")+","+x+","+y+","+(desktopGestures&&desktopHit?"true":"false")+")");
+   }
   }finally{busy=false;}
  }
  bool FullscreenOnPrimary(){
@@ -171,6 +179,8 @@ static class Native {
  [DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")] internal static extern IntPtr SetWindowLongPtr(IntPtr hwnd,int index,IntPtr value);
  [DllImport("user32.dll")] internal static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int w,int h,uint flags);
  [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] internal static extern short GetAsyncKeyState(int key);
+ [DllImport("user32.dll")] internal static extern IntPtr WindowFromPoint(POINT p);
  [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr hwnd,out RECT r);
  [DllImport("user32.dll")] internal static extern bool IsIconic(IntPtr hwnd);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int max);

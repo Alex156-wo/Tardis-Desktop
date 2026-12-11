@@ -4,7 +4,7 @@
 
 A lightweight, offline, interactive sci-fi desktop wallpaper for Windows and macOS. A drifting, translucent TARDIS and a perspective starfield respond to your mouse. No login, AI API, or internet required by the wallpaper.
 
-**Status: v0.7.3 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
+**Status: v0.7.4 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
 
 ## Download / 下载
 
@@ -33,7 +33,7 @@ English-language workday and day-off events, optional weekly schedule and a temp
 
 ## Navigation
 
-24 destinations, five recent journeys, independent local souvenirs and messages, and a denser meteor shower. Offline English typography and legacy letter migration. No change to TARDIS interaction.
+24 destinations, five recent journeys, independent local souvenirs and messages, and a denser meteor shower. Offline English typography and legacy letter migration. Click to call, hold to stabilise, and double-click to reserve the next materialisation point. Native desktop gestures can be disabled from the menu.
 
 ## Build and limitations
 

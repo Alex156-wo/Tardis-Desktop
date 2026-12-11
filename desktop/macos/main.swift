@@ -19,6 +19,10 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
     let prefs = UserDefaults.standard
     var quality = "balanced"
     var autoPause = true
+    var desktopGestures = true
+    var gestureItem: NSMenuItem?
+    var gestureDown = false
+    var gestureEligible = false
     var rendering = true
     var ticks = 0
     var sleeping = false
@@ -30,6 +34,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         let q = prefs.string(forKey: "quality") ?? "balanced"
         quality = ["eco", "balanced", "high"].contains(q) ? q : "balanced"
         autoPause = prefs.object(forKey: "autoPause") as? Bool ?? true
+        desktopGestures = prefs.object(forKey: "desktopGestures") as? Bool ?? true
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item?.button?.title = "✦ TARDIS"
         let menu = NSMenu()
@@ -51,6 +56,8 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         perf.submenu = sub; menu.addItem(perf)
         let a = NSMenuItem(title: "Pause in fullscreen", action: #selector(toggleAuto), keyEquivalent: "")
         a.target = self; a.state = autoPause ? .on : .off; menu.addItem(a); autoItem = a
+        let g = NSMenuItem(title: "Desktop gestures", action: #selector(toggleGestures), keyEquivalent: "")
+        g.target = self; g.state = desktopGestures ? .on : .off; menu.addItem(g); gestureItem = g
         if #available(macOS 13.0, *) {
             let login = NSMenuItem(title: "Launch at login", action: #selector(toggleStartup), keyEquivalent: "")
             login.target = self; menu.addItem(login); startupItem = login; refreshStartup()
@@ -95,7 +102,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         if webView === archiveView { webView.evaluateJavaScript("wallpaper.loadArchiveSnapshot(" + archiveJSON + ")", completionHandler: nil); return }
         guard webView === web else { return }
         ready = true
-        run("wallpaper.native();wallpaper.setPaused(" + (paused ? "true" : "false") + ");wallpaper.quality(\'" + quality + "\')")
+        run("wallpaper.native();wallpaper.desktopGestures(" + (desktopGestures ? "true" : "false") + ");wallpaper.setPaused(" + (paused ? "true" : "false") + ");wallpaper.quality(\'" + quality + "\')")
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let allowed = action.request.url?.isFileURL == true && action.request.url?.standardizedFileURL.path == root?.appendingPathComponent("index.html").standardizedFileURL.path
@@ -115,8 +122,32 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         let inside = f.contains(p) && NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
         let x = (p.x - f.minX) / max(1, f.width)
         let y = (f.maxY - p.y) / max(1, f.height)
+        let down = (NSEvent.pressedMouseButtons & 1) != 0
+        if down && !gestureDown { gestureEligible = inside && desktopGestures && unobstructedDesktop(p) }
+        if !inside || !desktopGestures { gestureEligible = false }
+        let eligible = gestureEligible && inside && desktopGestures
+        gestureDown = down
+        if !down { gestureEligible = false }
         pending = true
-        view.evaluateJavaScript("wallpaper.pointer(\(x),\(y),\(inside ? "true" : "false"))") { [weak self] _, _ in self?.pending = false }
+        view.evaluateJavaScript("wallpaper.pointer(\(x),\(y),\(inside ? "true" : "false"));wallpaper.gestureInput(\(down ? "true" : "false"),\(x),\(y),\(eligible ? "true" : "false"))") { [weak self] _, _ in self?.pending = false }
+    }
+    func unobstructedDesktop(_ point: NSPoint) -> Bool {
+        guard let screen = NSScreen.screens.first, screen.visibleFrame.contains(point),
+              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+        let cgPoint = CGPoint(x: point.x, y: screen.frame.maxY - point.y)
+        // Exclude ordinary visible windows at the cursor, including Finder windows.
+        return !list.contains { w in
+            guard (w[kCGWindowLayer as String] as? Int) == 0,
+                  (w[kCGWindowAlpha as String] as? Double ?? 1) > 0.05,
+                  let b = w[kCGWindowBounds as String] as? [String: Any],
+                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { return false }
+            return r.contains(cgPoint)
+        }
+    }
+    @objc func toggleGestures() {
+        desktopGestures.toggle(); prefs.set(desktopGestures, forKey: "desktopGestures")
+        gestureItem?.state = desktopGestures ? .on : .off; gestureEligible = false
+        run("wallpaper.desktopGestures(" + (desktopGestures ? "true" : "false") + ")")
     }
     func fullscreen() -> Bool {
         guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier != "com.apple.finder",

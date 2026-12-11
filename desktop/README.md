@@ -1,4 +1,4 @@
-# TARDIS Desktop · 0.7.3 prototype
+# TARDIS Desktop · 0.7.4 prototype
 Unofficial, free, non-commercial fan project; no affiliation with BBC/BBC Studios. Original franchise rights belong to their respective owners. All scene geometry and particles in this prototype are generated locally; no imported film or audio assets.
 
 ## Preview now
@@ -38,7 +38,13 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 
 ## Navigation and presentation
 - 24 destinations (five legacy coordinates plus 19 canon-inspired additions), independent local signals, postcards and optional gifts. Manual or random navigation; no task chains. Location signals capped at three per local day with a 30-minute cooldown. Only five recent jumps retained; visited coordinates and counts remain. Older counts reconstructed from available history.
-- English migration for known generated legacy letters; private wishes preserved. Offline system sans and serif typography. More frequent ambient meteors and denser 60-second showers; weekly maximum remains three. TARDIS interaction unchanged.
+- English migration for known generated legacy letters; private wishes preserved. Offline system sans and serif typography. More frequent ambient meteors and denser 60-second showers; weekly maximum remains three. TARDIS interaction is described below.
+
+## TARDIS gestures
+- Click the background once to call the TARDIS toward a small temporal beacon. She approaches over about three seconds, lingers and fades. A waiting signal may be announced again, never collected automatically.
+- Hold a stationary background point for 720 ms to stabilise the beacon and brighten the roof lamp. A low-probability local letter, souvenir or postcard can arrive; at most two attempts per day, with 45-minute cooldown. All signals still require Keep.
+- Double-click a background point within 400 ms to reserve the next normal materialisation there. The current box stays in place; at the next 27-second cycle boundary a time jump occurs and the box appears at the requested point. Last double-click wins. Positions near the edge are clamped to fit the box. No persistent gesture coordinates.
+- Native desktop gestures use non-intercepting left-button polling, limited to desktop foreground/window checks; disable via the Desktop gestures menu. Icon hit testing is approximate, very short clicks may be missed, and native runtime testing is required. No mouse hooks, accessibility permissions, keyboard logging or network.
 
 ## Prototype behavior
 - Perspective-projected dust with depth, parallax and damped cursor displacement.
