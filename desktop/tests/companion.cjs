@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync('desktop/scene/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
-const begin=src.indexOf('const characterGifts='),end=src.indexOf('migrateUniverse(archiveState);',begin);
+const begin=src.indexOf('const characterGifts='),end=src.indexOf('\nmigrateUniverse(archiveState);',begin);
 assert(begin>=0&&end>begin);
 const state={mail:[],items:{},companion:{routine:null,day:'',fired:[],plan:null,bootDay:'',lastAt:0,mailReadAt:0}};
 const ctx=vm.createContext({console,Date,Math,JSON,Map,Number,Array,Object,archiveOnly:false,native:false,archiveState:state,ARCHIVE_KEY:'test',localStorage:{setItem(){}},localDay:d=>{d=d||new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},document:{querySelector:()=>null},note(){},renderArchive(){},archiveTab:'log',archiveDetail:null,archiveSnapshot(){return {state,world:0}},award(id){state.items[id]=(state.items[id]||0)+1},globalAssert:assert});
