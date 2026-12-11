@@ -75,15 +75,29 @@ sealed class Wallpaper : Form {
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){MessageBox.Show("TARDIS Desktop could not start. Check the Microsoft WebView2 Runtime.\n"+ex.Message);Close();}
  }
+ Form? archiveWindow;
  async Task ShowArchive(){
   if(!ready||IsDisposed)return;
+  if(archiveWindow is {IsDisposed:false}){archiveWindow.Activate();return;}
   try{
-   var json=await web.ExecuteScriptAsync("wallpaper.archiveText()");
-   var contents=System.Text.Json.JsonSerializer.Deserialize<string>(json)??"Archive unavailable";
-   using var dialog=new Form(){Text="TARDIS · 时空档案",Size=new Size(560,660),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(8,20,34),ShowInTaskbar=true};
-   var text=new RichTextBox(){Dock=DockStyle.Fill,ReadOnly=true,Text=contents,BackColor=Color.FromArgb(8,20,34),ForeColor=Color.FromArgb(195,222,238),BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",11),DetectUrls=false,ScrollBars=RichTextBoxScrollBars.Vertical};
-   dialog.Controls.Add(text);dialog.ShowDialog();
-  }catch(Exception ex){MessageBox.Show(ex.Message,"TARDIS Archive");}
+   string snapshot=await web.ExecuteScriptAsync("wallpaper.archiveSnapshot()");
+   var dialog=new Form(){Text="TARDIS · 时空档案",Size=new Size(560,700),MinimumSize=new Size(360,440),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(3,7,17),ShowInTaskbar=true};
+   archiveWindow=dialog;
+   var view=new WebView2(){Dock=DockStyle.Fill};dialog.Controls.Add(view);
+   dialog.FormClosed+=(_,_)=>{archiveWindow=null;view.Dispose();dialog.Dispose();};
+   dialog.Show();
+   await view.EnsureCoreWebView2Async(web.CoreWebView2.Environment);
+   if(dialog.IsDisposed)return;
+   var core=view.CoreWebView2;
+   core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.AreDevToolsEnabled=false;core.Settings.AreBrowserAcceleratorKeysEnabled=false;
+   core.SetVirtualHostNameToFolderMapping("tardis.local",Path.Combine(AppContext.BaseDirectory,"scene"),CoreWebView2HostResourceAccessKind.DenyCors);
+   core.NavigationStarting+=(_,e)=>{if(e.Uri!="https://tardis.local/index.html")e.Cancel=true;};
+   core.NewWindowRequested+=(_,e)=>e.Handled=true;
+   core.WebMessageReceived+=(_,e)=>{if(e.TryGetWebMessageAsString()=="archive-close"&&!dialog.IsDisposed)dialog.Close();};
+   await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__TARDIS_ARCHIVE_ONLY=true");
+   core.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess&&!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.loadArchiveSnapshot("+snapshot+")");};
+   core.Navigate("https://tardis.local/index.html");
+  }catch(Exception ex){archiveWindow?.Close();MessageBox.Show(ex.Message,"TARDIS Archive");}
  }
  async Task Script(string code){if(!ready||IsDisposed)return;try{await web.ExecuteScriptAsync(code);}catch{}}
  async Task Tick(){

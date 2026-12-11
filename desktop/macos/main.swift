@@ -7,7 +7,7 @@ final class WallpaperWindow: NSWindow {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
-final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
+final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler, NSWindowDelegate {
     var window: WallpaperWindow?
     var web: WKWebView?
     var item: NSStatusItem?
@@ -92,6 +92,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     }
     func applicationDidChangeScreenParameters(_ notification: Notification) { build() }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if webView === archiveView { webView.evaluateJavaScript("wallpaper.loadArchiveSnapshot(" + archiveJSON + ")", completionHandler: nil); return }
         guard webView === web else { return }
         ready = true
         run("wallpaper.native();wallpaper.setPaused(" + (paused ? "true" : "false") + ");wallpaper.quality(\'" + quality + "\')")
@@ -153,23 +154,35 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             refreshStartup()
         }
     }
+    var archiveWindow: NSWindow?
+    var archiveView: WKWebView?
     @objc func showArchive() {
-        guard ready else { return }
-        web?.evaluateJavaScript("wallpaper.archiveText()") { result, error in
-            guard let content = result as? String else { return }
-            let alert = NSAlert(); alert.messageText = "TARDIS · 时空档案"
-            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 450, height: 480))
-            scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true; scroll.borderType = .noBorder
-            let text = NSTextView(frame: scroll.bounds); text.isEditable = false; text.isSelectable = true
-            text.string = content; text.font = NSFont.systemFont(ofSize: 13)
-            text.backgroundColor = NSColor(calibratedRed: 0.035, green: 0.08, blue: 0.14, alpha: 1)
-            text.textColor = NSColor(calibratedRed: 0.77, green: 0.87, blue: 0.94, alpha: 1)
-            text.textContainerInset = NSSize(width: 12, height: 12)
-            text.isVerticallyResizable = true; text.isHorizontallyResizable = false
-            text.autoresizingMask = [.width]; text.textContainer?.widthTracksTextView = true
-            scroll.documentView = text; alert.accessoryView = scroll
-            alert.addButton(withTitle: "Close / 关闭"); NSApp.activate(ignoringOtherApps: true); alert.runModal()
+        if let existing = archiveWindow, existing.isVisible { existing.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+        guard ready, let base = root else { return }
+        web?.evaluateJavaScript("wallpaper.archiveSnapshot()") { [weak self] result, _ in
+            guard let self = self, let snapshot = result, JSONSerialization.isValidJSONObject(snapshot),
+                  let data = try? JSONSerialization.data(withJSONObject: snapshot),
+                  let json = String(data: data, encoding: .utf8) else { return }
+            let config = WKWebViewConfiguration()
+            config.userContentController.addUserScript(WKUserScript(source: "window.__TARDIS_ARCHIVE_ONLY=true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            config.userContentController.add(self, name: "archiveClose")
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 660), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+            w.title = "TARDIS · 时空档案"; w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 360, height: 440)
+            let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 540, height: 660), configuration: config)
+            view.autoresizingMask = [.width, .height]; view.navigationDelegate = self
+            self.archiveWindow = w; self.archiveView = view; self.archiveJSON = json
+            w.delegate = self; w.contentView = view; w.center(); w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+            view.loadFileURL(base.appendingPathComponent("index.html"), allowingReadAccessTo: base)
         }
+    }
+    var archiveJSON = "{}"
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "archiveClose" { archiveWindow?.close() }
+    }
+    func windowWillClose(_ notification: Notification) {
+        guard let w = notification.object as? NSWindow, w === archiveWindow else { return }
+        archiveView?.configuration.userContentController.removeScriptMessageHandler(forName: "archiveClose")
+        archiveView = nil; archiveWindow = nil
     }
     @objc func jump() { run("wallpaper.jump()") }
     @objc func pause() { paused.toggle(); run("wallpaper.setPaused(" + (paused ? "true" : "false") + ")") }

@@ -4,7 +4,7 @@
 
 A lightweight, offline, interactive sci-fi desktop wallpaper for Windows and macOS. A drifting, translucent TARDIS and a perspective starfield respond to your mouse. No login, AI API, or internet required by the wallpaper.
 
-**Status: v0.4 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
+**Status: v0.5 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
 
 ## Download / 下载
 
@@ -15,9 +15,13 @@ Open [GitHub Actions](https://github.com/Alex156-wo/Tardis-Desktop/actions/workf
 
 No Vercel or web hosting is needed. The desktop software is independent of the [original TARDIS Talk web project](https://github.com/Alex156-wo/Tardis).
 
-## Controls\n\nUse the system tray / menu bar for performance profiles, fullscreen auto-pause, optional launch at login, time jumps and HUD visibility. Balanced retains the V0.2 visual design. macOS login toggle requires macOS 13 or later.\n\n## Local universe / 离线宇宙
+## Controls
 
-Open Archive from the system menu to view travel records, original fictional messages, and your collection. Occasionally a gold diamond appears in the stars: hover near it to capture stardust. Autonomous journeys continue via bounded offline catch-up. No mandatory tasks or streak penalties.
+Use the system tray / menu bar for performance profiles, fullscreen auto-pause, optional launch at login, time jumps and HUD visibility. Balanced retains the V0.2 visual design. macOS login toggle requires macOS 13 or later.
+
+## Local universe / 离线宇宙
+
+Open Archive from the system menu to view travel records, original fictional messages, and your collection in a translucent glass interface, with interactive relic and transmission details. Occasionally a gold diamond appears in the stars: hover near it to capture stardust. Autonomous journeys continue via bounded offline catch-up. No mandatory tasks or streak penalties.
 
 ## Build and limitations
 
