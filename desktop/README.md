@@ -1,4 +1,4 @@
-# TARDIS Desktop · 0.6 prototype
+# TARDIS Desktop · 0.6.1 prototype
 Unofficial, free, non-commercial fan project; no affiliation with BBC/BBC Studios. Original franchise rights belong to their respective owners. All scene geometry and particles in this prototype are generated locally; no imported film or audio assets.
 
 ## Preview now
@@ -25,9 +25,10 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 - All messages and descriptions are original preset fan text, no live AI. Local storage persistence on actual desktop devices remains to be tested. No OS notifications.
 
 ## Cosmic ecology / 宇宙生态
-- Eight procedural encounters: ringed planet, comet, binary stars, meteor shower, temporal rift, gravity anomaly, stylized Dalek saucer and Cyber fleet. One encounter at a time, weighted random schedule after the first planet; no downloaded images or audio.
-- Star map marks five fictional destinations, current location and visited locations. Encounter log and sightings persist locally. Postcards use procedural illustrations and preset character text; maximum 60 cards. Legacy V0.4/V0.5 archive state is extended without changing its storage key.
-- Browser-only event preview selector tests each encounter immediately without awarding items or sightings. Native archive remains a snapshot. Native desktop behavior and browser visual quality still require hands-on testing.
+- Large planet, comet, binary, rift and ship overlays removed; only subtle dust-scale shooting stars and a natural meteor shower remain. Individual shooting stars are occasional ambient effects, not shower events.
+- Local Monday–Sunday week: three randomly selected distinct days with random thresholds between 08:00 and 21:00 local time. An active wallpaper can trigger once on each selected day after its threshold, never more than three per week. Missed days are not replayed. The schedule and consumed dates are persisted locally.
+- Real showers unlock one private wish for that local day. Wishes are stored in the local archive; native windows submit through the wallpaper host. HTML preview button simulates a shower and a non-persistent wish, without consuming quota.
+- Star map and illustrated postcards remain; former overlay encounter data is retained but no longer listed as active encounter categories. Native archive is a snapshot, reopen to refresh. Local storage and native interaction require hands-on verification.
 
 ## Prototype behavior
 - Perspective-projected dust with depth, parallax and damped cursor displacement.

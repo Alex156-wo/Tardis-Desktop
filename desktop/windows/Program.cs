@@ -93,7 +93,15 @@ sealed class Wallpaper : Form {
    core.SetVirtualHostNameToFolderMapping("tardis.local",Path.Combine(AppContext.BaseDirectory,"scene"),CoreWebView2HostResourceAccessKind.DenyCors);
    core.NavigationStarting+=(_,e)=>{if(e.Uri!="https://tardis.local/index.html")e.Cancel=true;};
    core.NewWindowRequested+=(_,e)=>e.Handled=true;
-   core.WebMessageReceived+=(_,e)=>{if(e.TryGetWebMessageAsString()=="archive-close"&&!dialog.IsDisposed)dialog.Close();};
+   core.WebMessageReceived+=async (_,e)=>{
+    if(dialog.IsDisposed||e.Source!="https://tardis.local/index.html")return;
+    var message=e.TryGetWebMessageAsString();
+    if(message=="archive-close"){dialog.Close();return;}
+    if(message.StartsWith("wish:",StringComparison.Ordinal)){
+     try{var value=System.Text.Json.JsonSerializer.Serialize(message.Substring(5));var result=await web.ExecuteScriptAsync("wallpaper.acceptWish("+value+")");if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveWish("+result+")");}
+     catch{if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveWish({ok:false})");}
+    }
+   };
    await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__TARDIS_ARCHIVE_ONLY=true");
    core.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess&&!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.loadArchiveSnapshot("+snapshot+")");};
    core.Navigate("https://tardis.local/index.html");
