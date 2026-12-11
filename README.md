@@ -4,7 +4,7 @@
 
 A lightweight, offline, interactive sci-fi desktop wallpaper for Windows and macOS. A drifting, translucent TARDIS and a perspective starfield respond to your mouse. No login, AI API, or internet required by the wallpaper.
 
-**Status: v0.7 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
+**Status: v0.7.1 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
 
 ## Download / 下载
 
@@ -27,9 +27,9 @@ Open Archive from the system menu to view travel records, original fictional mes
 
 Subtle shooting stars, rare meteor showers (maximum three per local calendar week), private daily wishes, navigable star map and illustrated postcards. HTML preview includes a non-persistent shower/wish demo. No online services.
 
-## Hidden stories
+## Character companionship
 
-Twelve original fan-fiction mystery cases, 36 investigation stages and 12 new collectible rewards. A browser-only demo lets you test any case immediately, without advancing real save data. No mandatory daily tasks.
+Independent character letters and gifts, startup greetings and optional local workday/commute schedule. Configure your routine in Archive → 作息. No quest chains, no daily tasks, no online services. HTML includes a separate non-persistent event demo.
 
 ## Build and limitations
 

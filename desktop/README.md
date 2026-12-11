@@ -1,4 +1,4 @@
-# TARDIS Desktop · 0.7 prototype
+# TARDIS Desktop · 0.7.1 prototype
 Unofficial, free, non-commercial fan project; no affiliation with BBC/BBC Studios. Original franchise rights belong to their respective owners. All scene geometry and particles in this prototype are generated locally; no imported film or audio assets.
 
 ## Preview now
@@ -20,7 +20,7 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 
 ## Local universe / 离线宇宙
 - Archive opens from native tray/menu; browser preview has an Archive button at bottom center. The browser archive and native archive windows use the same translucent glass component system, interactive tabs, relic detail cards and transmission detail views. Native archive windows show a snapshot from the live wallpaper, over a local animated starfield; reopen to refresh. They do not take over desktop mouse input or write archive data.
-- Travels every 15 minutes; up to 12 missed trips reconstructed after returning. Recent 80 travel logs and 50 fictional messages are saved locally. Manual time jumps are allowed and do not award random travel relics.
+- Travels every 15 minutes; up to 12 missed trips reconstructed after returning. Recent 80 travel logs and up to 300 fictional messages are saved locally. Manual time jumps are allowed and do not award random travel relics.
 - A gold diamond occasionally appears among stars; hover near it for ~0.55 seconds to collect stardust. Every third capture adds a random relic; autonomous travel has a chance to discover one too. Six collectible types, no streaks or penalties.
 - All messages and descriptions are original preset fan text, no live AI. Local storage persistence on actual desktop devices remains to be tested. No OS notifications.
 
@@ -30,9 +30,11 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 - Real showers unlock one private wish for that local day. Wishes are stored in the local archive; native windows submit through the wallpaper host. HTML preview button simulates a shower and a non-persistent wish, without consuming quota.
 - Star map and illustrated postcards remain; former overlay encounter data is retained but no longer listed as active encounter categories. Native archive is a snapshot, reopen to refresh. Local storage and native interaction require hands-on verification.
 
-## Hidden stories / 隐藏谜案
-- Twelve original fan-fiction cases inspired by Doctor Who, each with three investigation stages, two choices per stage, two final outcomes, and a unique collectible reward. Choices are recorded; earlier choices do not branch the next stage in this version. First case arrives after startup; subsequent cases at most one per local day and three concurrent unfinished cases. Stages unlock after 4/12 hours, or 1/3 hours with a related collectible. No items consumed, no missable deadlines.
-- Browser-only story demo permits choosing any case and testing all three stages instantly. Demo state is isolated from real archive. Native interactive archive submits choices to main wallpaper through validated local message bridge; reopen to refresh snapshots. No network or AI. Existing collection and wish records are retained.
+## Character companionship / 角色陪伴
+- The sequential mystery system is removed, including its progression and quests. Previously collected relics remain in the collection. Existing wishes, travel logs, mail and postcards are retained.
+- Independent original character messages and automatic gifts, startup greeting once per local date, morning/evening greetings, optional workday schedule with start/end/lunch and commute duration. Random commute/work/rest events occur in bounded local time windows, with no catch-up for missed windows. Default work schedule is disabled until enabled. Same-day work shifts only.
+- Calendar events run independently of visual rendering pause, subject to the OS/browser timer scheduling; the app must be running, and no phone or real-location access is used. No system notifications. Native archive saves settings and can manually refresh mail through the main host. Browser preview can simulate any category without modifying real state.
+- Local messages are original fan text; no network or live AI. Gifts automatically enter collection, with no task required. All settings and data remain on device.
 
 ## Prototype behavior
 - Perspective-projected dust with depth, parallax and damped cursor displacement.

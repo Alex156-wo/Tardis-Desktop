@@ -167,7 +167,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
             config.userContentController.addUserScript(WKUserScript(source: "window.__TARDIS_ARCHIVE_ONLY=true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
             config.userContentController.add(self, name: "archiveClose")
             config.userContentController.add(self, name: "archiveWish")
-            config.userContentController.add(self, name: "archiveStory")
+            config.userContentController.add(self, name: "archiveCompanion")
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 660), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
             w.title = "TARDIS · 时空档案"; w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 360, height: 440)
             let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 540, height: 660), configuration: config)
@@ -180,15 +180,15 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
     var archiveJSON = "{}"
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "archiveClose" { archiveWindow?.close(); return }
-        if message.name == "archiveStory", message.webView === archiveView, let text = message.body as? String,
+        if message.name == "archiveCompanion", message.webView === archiveView, let text = message.body as? String,
            let data = try? JSONSerialization.data(withJSONObject: [text]), let json = String(data: data, encoding: .utf8) {
-            web?.evaluateJavaScript("wallpaper.acceptStory(" + json + "[0])") { [weak self] result, _ in
+            web?.evaluateJavaScript("wallpaper.acceptCompanion(" + json + "[0])") { [weak self] result, _ in
                 guard let self = self, let result = result, JSONSerialization.isValidJSONObject(result),
                       let bytes = try? JSONSerialization.data(withJSONObject: result),
                       let payload = String(data: bytes, encoding: .utf8) else {
-                    self?.archiveView?.evaluateJavaScript("wallpaper.resolveStory({ok:false})", completionHandler: nil); return
+                    self?.archiveView?.evaluateJavaScript("wallpaper.resolveCompanion({ok:false})", completionHandler: nil); return
                 }
-                self.archiveView?.evaluateJavaScript("wallpaper.resolveStory(" + payload + ")", completionHandler: nil)
+                self.archiveView?.evaluateJavaScript("wallpaper.resolveCompanion(" + payload + ")", completionHandler: nil)
             }
             return
         }
@@ -208,7 +208,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         guard let w = notification.object as? NSWindow, w === archiveWindow else { return }
         archiveView?.configuration.userContentController.removeScriptMessageHandler(forName: "archiveClose")
         archiveView?.configuration.userContentController.removeScriptMessageHandler(forName: "archiveWish")
-        archiveView?.configuration.userContentController.removeScriptMessageHandler(forName: "archiveStory")
+        archiveView?.configuration.userContentController.removeScriptMessageHandler(forName: "archiveCompanion")
         archiveView = nil; archiveWindow = nil
     }
     @objc func jump() { run("wallpaper.jump()") }
