@@ -125,7 +125,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         let down = (NSEvent.pressedMouseButtons & 1) != 0
         if down && !gestureDown { gestureEligible = inside && desktopGestures && unobstructedDesktop(p) }
         if !inside || !desktopGestures { gestureEligible = false }
-        let eligible = gestureEligible && inside && desktopGestures
+        let eligible = inside && desktopGestures && (down || gestureDown ? gestureEligible : true)
         gestureDown = down
         if !down { gestureEligible = false }
         pending = true
