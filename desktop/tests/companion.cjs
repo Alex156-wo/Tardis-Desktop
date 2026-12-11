@@ -3,7 +3,7 @@ const src=fs.readFileSync('desktop/scene/index.html','utf8').match(/<script>([\s
 const begin=src.indexOf('const characterGifts='),end=src.indexOf('\nmigrateUniverse(archiveState);',begin);
 assert(begin>=0&&end>begin);
 const state={mail:[],cards:[],items:{},companion:{routine:null,day:'',fired:[],plan:null,bootDay:'',lastAt:0,pending:[],override:null}};
-const ctx=vm.createContext({console,Date,Math,JSON,Map,Number,Array,Object,archiveOnly:false,native:false,archiveState:state,ARCHIVE_KEY:'test',localStorage:{setItem(){}},localDay:d=>{d=d||new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},document:{querySelector:()=>null,hidden:false},active:false,paused:true,note(){},renderArchive(){},archiveTab:'log',archiveDetail:null,archiveSnapshot(){return {state,world:0}},award(id){state.items[id]=(state.items[id]||0)+1},globalAssert:assert});
+const ctx=vm.createContext({console,Date,Math,JSON,Map,Number,Array,Object,archiveOnly:false,native:false,archiveState:state,ARCHIVE_KEY:'test',localStorage:{setItem(){}},localDay:d=>{d=d||new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},document:{querySelector:()=>null,hidden:false},active:false,paused:true,t:0,note(){},renderArchive(){},archiveTab:'log',archiveDetail:null,archiveSnapshot(){return {state,world:0}},award(id){state.items[id]=(state.items[id]||0)+1},globalAssert:assert});
 vm.runInContext(src.slice(begin,end),ctx);
 vm.runInContext(`
 showArrival=()=>{};
