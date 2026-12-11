@@ -1,0 +1,49 @@
+name: Desktop prototype builds
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Windows x64
+        run: dotnet publish desktop/windows/TardisDesktop.csproj -c Release -r win-x64 --self-contained true -o desktop/out/windows
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path desktop/out/windows/* -DestinationPath desktop/out/TARDIS-Desktop-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TARDIS-Desktop-Windows-x64
+          path: desktop/out/TARDIS-Desktop-Windows-x64.zip
+          if-no-files-found: error
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build macOS universal
+        run: bash desktop/macos/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TARDIS-Desktop-macOS-universal
+          path: desktop/out/TARDIS-Desktop-macOS-universal.zip
+          if-no-files-found: error
+  scene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify inline renderer syntax
+        run: |
+          python3 -c "import re,pathlib; s=pathlib.Path('desktop/scene/index.html').read_text(); pathlib.Path('/tmp/scene.js').write_text(re.search(r'<script>(.*?)</script>',s,re.S).group(1))"
+          node --check /tmp/scene.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TARDIS-Desktop-offline-preview
+          path: desktop/scene/index.html
