@@ -37,6 +37,7 @@ sealed class Wallpaper : Form {
   Bounds=Screen.PrimaryScreen!.Bounds; Controls.Add(web);
   LoadSettings();
   var menu=new ContextMenuStrip();
+  menu.Items.Add("Archive / 时空档案",null,async (_,_)=>await ShowArchive());
   menu.Items.Add("Time jump / 跃迁",null,async (_,_)=>await Script("wallpaper.jump()"));
   menu.Items.Add("Pause / resume",null,async (_,_)=>{paused=!paused;await Script("wallpaper.setPaused("+(paused?"true":"false")+")");});
   menu.Items.Add("Toggle HUD",null,async (_,_)=>await Script("wallpaper.hud()"));
@@ -73,6 +74,16 @@ sealed class Wallpaper : Form {
    core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native()");await Script("wallpaper.quality(\'"+quality+"\')");timer.Start();};
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){MessageBox.Show("TARDIS Desktop could not start. Check the Microsoft WebView2 Runtime.\n"+ex.Message);Close();}
+ }
+ async Task ShowArchive(){
+  if(!ready||IsDisposed)return;
+  try{
+   var json=await web.ExecuteScriptAsync("wallpaper.archiveText()");
+   var contents=System.Text.Json.JsonSerializer.Deserialize<string>(json)??"Archive unavailable";
+   using var dialog=new Form(){Text="TARDIS · 时空档案",Size=new Size(560,660),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(8,20,34),ShowInTaskbar=true};
+   var text=new RichTextBox(){Dock=DockStyle.Fill,ReadOnly=true,Text=contents,BackColor=Color.FromArgb(8,20,34),ForeColor=Color.FromArgb(195,222,238),BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",11),DetectUrls=false,ScrollBars=RichTextBoxScrollBars.Vertical};
+   dialog.Controls.Add(text);dialog.ShowDialog();
+  }catch(Exception ex){MessageBox.Show(ex.Message,"TARDIS Archive");}
  }
  async Task Script(string code){if(!ready||IsDisposed)return;try{await web.ExecuteScriptAsync(code);}catch{}}
  async Task Tick(){

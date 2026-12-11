@@ -37,6 +37,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
             i.target = self; menu.addItem(i)
         }
+        add("Archive / 时空档案", #selector(showArchive))
         add("Time jump / 跃迁", #selector(jump))
         add("Pause / resume", #selector(pause))
         add("Toggle HUD", #selector(hud))
@@ -150,6 +151,24 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
                 let a = NSAlert(); a.messageText = "Login item could not be changed"; a.informativeText = error.localizedDescription; a.runModal()
             }
             refreshStartup()
+        }
+    }
+    @objc func showArchive() {
+        guard ready else { return }
+        web?.evaluateJavaScript("wallpaper.archiveText()") { result, error in
+            guard let content = result as? String else { return }
+            let alert = NSAlert(); alert.messageText = "TARDIS · 时空档案"
+            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 450, height: 480))
+            scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true; scroll.borderType = .noBorder
+            let text = NSTextView(frame: scroll.bounds); text.isEditable = false; text.isSelectable = true
+            text.string = content; text.font = NSFont.systemFont(ofSize: 13)
+            text.backgroundColor = NSColor(calibratedRed: 0.035, green: 0.08, blue: 0.14, alpha: 1)
+            text.textColor = NSColor(calibratedRed: 0.77, green: 0.87, blue: 0.94, alpha: 1)
+            text.textContainerInset = NSSize(width: 12, height: 12)
+            text.isVerticallyResizable = true; text.isHorizontallyResizable = false
+            text.autoresizingMask = [.width]; text.textContainer?.widthTracksTextView = true
+            scroll.documentView = text; alert.accessoryView = scroll
+            alert.addButton(withTitle: "Close / 关闭"); NSApp.activate(ignoringOtherApps: true); alert.runModal()
         }
     }
     @objc func jump() { run("wallpaper.jump()") }
