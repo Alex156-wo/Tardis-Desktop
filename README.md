@@ -4,7 +4,7 @@
 
 A lightweight, offline, interactive sci-fi desktop wallpaper for Windows and macOS. A drifting, translucent TARDIS and a perspective starfield respond to your mouse. No login, AI API, or internet required by the wallpaper.
 
-**Status: v0.7.1 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
+**Status: v0.7.2 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
 
 ## Download / 下载
 
@@ -29,7 +29,7 @@ Subtle shooting stars, rare meteor showers (maximum three per local calendar wee
 
 ## Character companionship
 
-Independent character letters and gifts, startup greetings and optional local workday/commute schedule. Configure your routine in Archive → 作息. No quest chains, no daily tasks, no online services. HTML includes a separate non-persistent event demo.
+English-language workday and day-off events, optional weekly schedule and a temporary day-mode override. Gold shooting stars announce sealed signals; open and keep a letter or gift only if you want it. No commute, quest chains, or automatic gift collection. Separate HTML demo.
 
 ## Build and limitations
 

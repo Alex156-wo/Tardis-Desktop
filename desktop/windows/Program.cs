@@ -37,21 +37,21 @@ sealed class Wallpaper : Form {
   Bounds=Screen.PrimaryScreen!.Bounds; Controls.Add(web);
   LoadSettings();
   var menu=new ContextMenuStrip();
-  menu.Items.Add("Archive / 时空档案",null,async (_,_)=>await ShowArchive());
-  menu.Items.Add("Time jump / 跃迁",null,async (_,_)=>await Script("wallpaper.jump()"));
+  menu.Items.Add("Archive / Incoming signals",null,async (_,_)=>await ShowArchive());
+  menu.Items.Add("Time jump",null,async (_,_)=>await Script("wallpaper.jump()"));
   menu.Items.Add("Pause / resume",null,async (_,_)=>{paused=!paused;await Script("wallpaper.setPaused("+(paused?"true":"false")+")");});
   menu.Items.Add("Toggle HUD",null,async (_,_)=>await Script("wallpaper.hud()"));
-  var perf=new ToolStripMenuItem("Performance / 性能");
+  var perf=new ToolStripMenuItem("Performance");
   foreach(var name in new[]{"eco","balanced","high"}){
    var option=new ToolStripMenuItem(name=="eco"?"Eco · 15 FPS":name=="balanced"?"Balanced · 30 FPS":"High · 60 FPS"){Checked=quality==name,Tag=name};
    option.Click+=async (_,_)=>{quality=name;SaveSettings();foreach(ToolStripMenuItem p in perf.DropDownItems)p.Checked=(string?)p.Tag==quality;await Script("wallpaper.quality('"+quality+"')");};perf.DropDownItems.Add(option);
   }
   menu.Items.Add(perf);
-  var auto=new ToolStripMenuItem("Pause in fullscreen / 全屏暂停"){Checked=autoPause};
+  var auto=new ToolStripMenuItem("Pause in fullscreen"){Checked=autoPause};
   auto.Click+=(_,_)=>{autoPause=!autoPause;auto.Checked=autoPause;SaveSettings();ticks=0;};menu.Items.Add(auto);
-  var startup=new ToolStripMenuItem("Launch at login / 开机自启"){Checked=StartsAtLogin()};startup.Click+=(_,_)=>ToggleStartup(startup);menu.Items.Add(startup);
+  var startup=new ToolStripMenuItem("Launch at login"){Checked=StartsAtLogin()};startup.Click+=(_,_)=>ToggleStartup(startup);menu.Items.Add(startup);
   menu.Items.Add(new ToolStripSeparator());
-  menu.Items.Add("Exit / 退出",null,(_,_)=>Close());tray.ContextMenuStrip=menu;
+  menu.Items.Add("Exit",null,(_,_)=>Close());tray.ContextMenuStrip=menu;
   SystemEvents.SessionSwitch+=SessionChanged;
   Shown+=async (_,_)=>await Initialize();
   timer.Tick+=async (_,_)=>await Tick();
@@ -81,7 +81,7 @@ sealed class Wallpaper : Form {
   if(archiveWindow is {IsDisposed:false}){archiveWindow.Activate();return;}
   try{
    string snapshot=await web.ExecuteScriptAsync("wallpaper.archiveSnapshot()");
-   var dialog=new Form(){Text="TARDIS · 时空档案",Size=new Size(560,700),MinimumSize=new Size(360,440),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(3,7,17),ShowInTaskbar=true};
+   var dialog=new Form(){Text="TARDIS · Archive",Size=new Size(560,700),MinimumSize=new Size(360,440),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(3,7,17),ShowInTaskbar=true};
    archiveWindow=dialog;
    var view=new WebView2(){Dock=DockStyle.Fill};dialog.Controls.Add(view);
    dialog.FormClosed+=(_,_)=>{archiveWindow=null;view.Dispose();dialog.Dispose();};

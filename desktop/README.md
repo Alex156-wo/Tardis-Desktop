@@ -1,4 +1,4 @@
-# TARDIS Desktop · 0.7.1 prototype
+# TARDIS Desktop · 0.7.2 prototype
 Unofficial, free, non-commercial fan project; no affiliation with BBC/BBC Studios. Original franchise rights belong to their respective owners. All scene geometry and particles in this prototype are generated locally; no imported film or audio assets.
 
 ## Preview now
@@ -30,11 +30,11 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 - Real showers unlock one private wish for that local day. Wishes are stored in the local archive; native windows submit through the wallpaper host. HTML preview button simulates a shower and a non-persistent wish, without consuming quota.
 - Star map and illustrated postcards remain; former overlay encounter data is retained but no longer listed as active encounter categories. Native archive is a snapshot, reopen to refresh. Local storage and native interaction require hands-on verification.
 
-## Character companionship / 角色陪伴
-- The sequential mystery system is removed, including its progression and quests. Previously collected relics remain in the collection. Existing wishes, travel logs, mail and postcards are retained.
-- Independent original character messages and automatic gifts, startup greeting once per local date, morning/evening greetings, optional workday schedule with start/end/lunch and commute duration. Random commute/work/rest events occur in bounded local time windows, with no catch-up for missed windows. Default work schedule is disabled until enabled. Same-day work shifts only.
-- Calendar events run independently of visual rendering pause, subject to the OS/browser timer scheduling; the app must be running, and no phone or real-location access is used. No system notifications. Native archive saves settings and can manually refresh mail through the main host. Browser preview can simulate any category without modifying real state.
-- Local messages are original fan text; no network or live AI. Gifts automatically enter collection, with no task required. All settings and data remain on device.
+## Character companionship
+- English interface and new original character letters. Existing user-written wishes and previously received correspondence are retained. No commute events. Automatic workdays and days off have distinct schedules; today's override expires at midnight. Same-day work hours only.
+- A gold shooting star announces a sealed signal. Open it to reveal the message and optional gift; choose Keep or Let it go. Pending signals are saved separately and do not award gifts or add saved letters/postcards until kept. Pending queue capped at 24; new signals defer when full. No retroactive automatic rewards.
+- Native wallpaper remains click-through; open Archive / Incoming signals from the tray or menu bar to interact. The HTML preview can open the signal directly. Native archive snapshots can be refreshed. Demo does not change collection or saved letters.
+- No phone, location, network or AI integration. Native runtime verification remains necessary.
 
 ## Prototype behavior
 - Perspective-projected dust with depth, parallax and damped cursor displacement.

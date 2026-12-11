@@ -37,11 +37,11 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
             let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
             i.target = self; menu.addItem(i)
         }
-        add("Archive / 时空档案", #selector(showArchive))
-        add("Time jump / 跃迁", #selector(jump))
+        add("Archive / Incoming signals", #selector(showArchive))
+        add("Time jump", #selector(jump))
         add("Pause / resume", #selector(pause))
         add("Toggle HUD", #selector(hud))
-        let perf = NSMenuItem(title: "Performance / 性能", action: nil, keyEquivalent: "")
+        let perf = NSMenuItem(title: "Performance", action: nil, keyEquivalent: "")
         let sub = NSMenu()
         for (key, title) in [("eco", "Eco · 15 FPS"), ("balanced", "Balanced · 30 FPS"), ("high", "High · 60 FPS")] {
             let opt = NSMenuItem(title: title, action: #selector(setQuality(_:)), keyEquivalent: "")
@@ -49,14 +49,14 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
             performanceItems.append(opt); sub.addItem(opt)
         }
         perf.submenu = sub; menu.addItem(perf)
-        let a = NSMenuItem(title: "Pause in fullscreen / 全屏暂停", action: #selector(toggleAuto), keyEquivalent: "")
+        let a = NSMenuItem(title: "Pause in fullscreen", action: #selector(toggleAuto), keyEquivalent: "")
         a.target = self; a.state = autoPause ? .on : .off; menu.addItem(a); autoItem = a
         if #available(macOS 13.0, *) {
-            let login = NSMenuItem(title: "Launch at login / 开机自启", action: #selector(toggleStartup), keyEquivalent: "")
+            let login = NSMenuItem(title: "Launch at login", action: #selector(toggleStartup), keyEquivalent: "")
             login.target = self; menu.addItem(login); startupItem = login; refreshStartup()
         }
         menu.addItem(.separator())
-        add("Quit / 退出", #selector(quit))
+        add("Quit", #selector(quit))
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(self, selector: #selector(sleepScreen), name: NSWorkspace.screensDidSleepNotification, object: nil)
         nc.addObserver(self, selector: #selector(wakeScreen), name: NSWorkspace.screensDidWakeNotification, object: nil)
@@ -169,7 +169,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
             config.userContentController.add(self, name: "archiveWish")
             config.userContentController.add(self, name: "archiveCompanion")
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 660), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-            w.title = "TARDIS · 时空档案"; w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 360, height: 440)
+            w.title = "TARDIS · Archive"; w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 360, height: 440)
             let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 540, height: 660), configuration: config)
             view.autoresizingMask = [.width, .height]; view.navigationDelegate = self
             self.archiveWindow = w; self.archiveView = view; self.archiveJSON = json
