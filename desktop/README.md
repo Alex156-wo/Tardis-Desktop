@@ -1,4 +1,4 @@
-# TARDIS Desktop · 0.7.2 prototype
+# TARDIS Desktop · 0.7.3 prototype
 Unofficial, free, non-commercial fan project; no affiliation with BBC/BBC Studios. Original franchise rights belong to their respective owners. All scene geometry and particles in this prototype are generated locally; no imported film or audio assets.
 
 ## Preview now
@@ -20,7 +20,7 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 
 ## Local universe / 离线宇宙
 - Archive opens from native tray/menu; browser preview has an Archive button at bottom center. The browser archive and native archive windows use the same translucent glass component system, interactive tabs, relic detail cards and transmission detail views. Native archive windows show a snapshot from the live wallpaper, over a local animated starfield; reopen to refresh. They do not take over desktop mouse input or write archive data.
-- Travels every 15 minutes; up to 12 missed trips reconstructed after returning. Recent 80 travel logs and up to 300 fictional messages are saved locally. Manual time jumps are allowed and do not award random travel relics.
+- Travels every 15 minutes; up to 12 missed trips reconstructed after returning. Recent five travel logs and up to 300 fictional messages are saved locally. Manual time jumps are allowed and do not award random travel relics.
 - A gold diamond occasionally appears among stars; hover near it for ~0.55 seconds to collect stardust. Every third capture adds a random relic; autonomous travel has a chance to discover one too. Six collectible types, no streaks or penalties.
 - All messages and descriptions are original preset fan text, no live AI. Local storage persistence on actual desktop devices remains to be tested. No OS notifications.
 
@@ -36,10 +36,14 @@ Output: desktop/out/TARDIS-Desktop-macOS-universal.zip, containing a universal a
 - Native wallpaper remains click-through; open Archive / Incoming signals from the tray or menu bar to interact. The HTML preview can open the signal directly. Native archive snapshots can be refreshed. Demo does not change collection or saved letters.
 - No phone, location, network or AI integration. Native runtime verification remains necessary.
 
+## Navigation and presentation
+- 24 destinations (five legacy coordinates plus 19 canon-inspired additions), independent local signals, postcards and optional gifts. Manual or random navigation; no task chains. Location signals capped at three per local day with a 30-minute cooldown. Only five recent jumps retained; visited coordinates and counts remain. Older counts reconstructed from available history.
+- English migration for known generated legacy letters; private wishes preserved. Offline system sans and serif typography. More frequent ambient meteors and denser 60-second showers; weekly maximum remains three. TARDIS interaction unchanged.
+
 ## Prototype behavior
 - Perspective-projected dust with depth, parallax and damped cursor displacement.
 - Procedural rotating police box fades in and out on a roughly 27-second cycle with flickering materialization and a fully absent interval.
-- Subtle nebula and a minimal translucent status overlay; 5 destinations and locally written messages.
+- Subtle nebula and a minimal translucent status overlay; 24 destinations and locally written messages.
 - Time jumps every 15 minutes; local storage attempts to restore the scene after restart. Native persistence still requires testing.
 - Mouse position is read locally; native pointer interaction is limited to desktop/Finder foreground. Desktop icons remain intended to be usable. No clicks are intercepted.
 - Eco (15 FPS, 45% dust, 1x DPR), Balanced (original appearance, 30 FPS), High (same dust, up to 60 FPS). Native menu choices persist; paused renderer cancels its animation loop.
