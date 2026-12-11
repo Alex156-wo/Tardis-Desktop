@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Win32;
 using Microsoft.Web.WebView2.WinForms;
 
 namespace TardisDesktop;
@@ -20,19 +21,40 @@ sealed class Wallpaper : Form {
  readonly WebView2 web = new(){Dock=DockStyle.Fill};
  readonly NotifyIcon tray = new(){Icon=SystemIcons.Information,Text="TARDIS Desktop",Visible=true};
  readonly System.Windows.Forms.Timer timer = new(){Interval=50};
- bool ready, paused, busy, embedded; IntPtr host;
+ bool ready, paused, busy, embedded, autoPause=true, rendering=true, locked=false; IntPtr host;
+ string quality="balanced"; int ticks;
+ const string SettingsKey=@"Software\TardisDesktop";
+ const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
+ const string RunName="TardisDesktop";
+ void LoadSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);quality=(string?)k.GetValue("Quality")??"balanced";if(quality is not ("eco" or "balanced" or "high"))quality="balanced";autoPause=(int)(k.GetValue("AutoPause",1)??1)!=0;}
+ void SaveSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);k.SetValue("Quality",quality);k.SetValue("AutoPause",autoPause?1:0);}
+ bool StartsAtLogin(){using var k=Registry.CurrentUser.OpenSubKey(RunKey);return k?.GetValue(RunName) is string;}
+ void ToggleStartup(ToolStripMenuItem i){try{using var k=Registry.CurrentUser.CreateSubKey(RunKey);if(StartsAtLogin())k.DeleteValue(RunName,false);else k.SetValue(RunName,"\""+Application.ExecutablePath+"\"");i.Checked=StartsAtLogin();}catch(Exception ex){MessageBox.Show(ex.Message,"Startup setting");}}
+ void SessionChanged(object sender,SessionSwitchEventArgs e){if(IsDisposed)return;try{BeginInvoke(new Action(()=>{if(e.Reason==SessionSwitchReason.SessionLock)locked=true;else if(e.Reason==SessionSwitchReason.SessionUnlock)locked=false;}));}catch{}}
  public Wallpaper(){
   Text="TARDIS Desktop · Preview"; BackColor=Color.FromArgb(3,7,17);
   FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; StartPosition=FormStartPosition.Manual;
   Bounds=Screen.PrimaryScreen!.Bounds; Controls.Add(web);
+  LoadSettings();
   var menu=new ContextMenuStrip();
   menu.Items.Add("Time jump / 跃迁",null,async (_,_)=>await Script("wallpaper.jump()"));
   menu.Items.Add("Pause / resume",null,async (_,_)=>{paused=!paused;await Script("wallpaper.setPaused("+(paused?"true":"false")+")");});
   menu.Items.Add("Toggle HUD",null,async (_,_)=>await Script("wallpaper.hud()"));
+  var perf=new ToolStripMenuItem("Performance / 性能");
+  foreach(var name in new[]{"eco","balanced","high"}){
+   var option=new ToolStripMenuItem(name=="eco"?"Eco · 15 FPS":name=="balanced"?"Balanced · 30 FPS":"High · 60 FPS"){Checked=quality==name,Tag=name};
+   option.Click+=async (_,_)=>{quality=name;SaveSettings();foreach(ToolStripMenuItem p in perf.DropDownItems)p.Checked=(string?)p.Tag==quality;await Script("wallpaper.quality('"+quality+"')");};perf.DropDownItems.Add(option);
+  }
+  menu.Items.Add(perf);
+  var auto=new ToolStripMenuItem("Pause in fullscreen / 全屏暂停"){Checked=autoPause};
+  auto.Click+=(_,_)=>{autoPause=!autoPause;auto.Checked=autoPause;SaveSettings();ticks=0;};menu.Items.Add(auto);
+  var startup=new ToolStripMenuItem("Launch at login / 开机自启"){Checked=StartsAtLogin()};startup.Click+=(_,_)=>ToggleStartup(startup);menu.Items.Add(startup);
+  menu.Items.Add(new ToolStripSeparator());
   menu.Items.Add("Exit / 退出",null,(_,_)=>Close());tray.ContextMenuStrip=menu;
+  SystemEvents.SessionSwitch+=SessionChanged;
   Shown+=async (_,_)=>await Initialize();
   timer.Tick+=async (_,_)=>await Tick();
-  FormClosed+=(_,_)=>{timer.Stop();timer.Dispose();tray.Visible=false;tray.Dispose();web.Dispose();};
+  FormClosed+=(_,_)=>{SystemEvents.SessionSwitch-=SessionChanged;timer.Stop();timer.Dispose();tray.Visible=false;tray.Dispose();web.Dispose();};
  }
  protected override bool ShowWithoutActivation=>true;
  async Task Initialize(){
@@ -48,7 +70,7 @@ sealed class Wallpaper : Form {
    core.NewWindowRequested+=(_,e)=>e.Handled=true;
    core.WebResourceRequested+=(_,e)=>{if(!e.Request.Uri.StartsWith("https://tardis.local/",StringComparison.OrdinalIgnoreCase))e.Response=core.Environment.CreateWebResourceResponse(null,403,"Blocked","");};
    core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
-   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native()");timer.Start();};
+   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native()");await Script("wallpaper.quality(\'"+quality+"\')");timer.Start();};
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){MessageBox.Show("TARDIS Desktop could not start. Check the Microsoft WebView2 Runtime.\n"+ex.Message);Close();}
  }
@@ -57,12 +79,19 @@ sealed class Wallpaper : Form {
   if(busy||!ready||IsDisposed)return;busy=true;
   try{
    if(embedded && !Native.IsWindow(host)){timer.Stop();Close();return;}
+   if(ticks++%10==0){bool next=!locked&&(!autoPause||!embedded||!FullscreenOnPrimary());if(next!=rendering){rendering=next;await Script("wallpaper.setActive("+(rendering?"true":"false")+")");}}
+   if(!rendering||paused)return;
    var pt=PointToClient(Cursor.Position);bool inside=ClientRectangle.Contains(pt);
    if(embedded){var fg=Native.GetForegroundWindow();var cls=Native.ClassName(fg);inside&=cls is "Progman" or "WorkerW" or "Shell_TrayWnd";}
    string x=((double)pt.X/Math.Max(1,ClientSize.Width)).ToString("F4",CultureInfo.InvariantCulture);
    string y=((double)pt.Y/Math.Max(1,ClientSize.Height)).ToString("F4",CultureInfo.InvariantCulture);
    if(embedded)await Script("wallpaper.pointer("+x+","+y+","+(inside?"true":"false")+")");
   }finally{busy=false;}
+ }
+ bool FullscreenOnPrimary(){
+  var fg=Native.GetForegroundWindow();if(fg==IntPtr.Zero||fg==Handle||Native.ClassName(fg) is "Progman" or "WorkerW" or "Shell_TrayWnd"||Native.IsIconic(fg))return false;
+  if(!Native.GetWindowRect(fg,out var r))return false;
+  var b=Screen.PrimaryScreen!.Bounds;return r.Left<=b.Left+3&&r.Top<=b.Top+3&&r.Right>=b.Right-3&&r.Bottom>=b.Bottom-3;
  }
  bool Attach(){
   var prog=Native.FindWindow("Progman",null);if(prog==IntPtr.Zero)return false;
@@ -104,6 +133,8 @@ static class Native {
  [DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")] internal static extern IntPtr SetWindowLongPtr(IntPtr hwnd,int index,IntPtr value);
  [DllImport("user32.dll")] internal static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int w,int h,uint flags);
  [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr hwnd,out RECT r);
+ [DllImport("user32.dll")] internal static extern bool IsIconic(IntPtr hwnd);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int max);
  internal static string ClassName(IntPtr hwnd){var b=new System.Text.StringBuilder(128);GetClassName(hwnd,b,b.Capacity);return b.ToString();}
 }

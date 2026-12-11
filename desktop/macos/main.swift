@@ -1,6 +1,7 @@
 import AppKit
 import WebKit
 import CoreGraphics
+import ServiceManagement
 
 final class WallpaperWindow: NSWindow {
     override var canBecomeKey: Bool { false }
@@ -15,8 +16,20 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     var paused = false
     var pending = false
     var root: URL?
+    let prefs = UserDefaults.standard
+    var quality = "balanced"
+    var autoPause = true
+    var rendering = true
+    var ticks = 0
+    var sleeping = false
+    var performanceItems: [NSMenuItem] = []
+    var autoItem: NSMenuItem?
+    var startupItem: NSMenuItem?
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        let q = prefs.string(forKey: "quality") ?? "balanced"
+        quality = ["eco", "balanced", "high"].contains(q) ? q : "balanced"
+        autoPause = prefs.object(forKey: "autoPause") as? Bool ?? true
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item?.button?.title = "✦ TARDIS"
         let menu = NSMenu()
@@ -27,8 +40,25 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         add("Time jump / 跃迁", #selector(jump))
         add("Pause / resume", #selector(pause))
         add("Toggle HUD", #selector(hud))
+        let perf = NSMenuItem(title: "Performance / 性能", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        for (key, title) in [("eco", "Eco · 15 FPS"), ("balanced", "Balanced · 30 FPS"), ("high", "High · 60 FPS")] {
+            let opt = NSMenuItem(title: title, action: #selector(setQuality(_:)), keyEquivalent: "")
+            opt.target = self; opt.representedObject = key; opt.state = key == quality ? .on : .off
+            performanceItems.append(opt); sub.addItem(opt)
+        }
+        perf.submenu = sub; menu.addItem(perf)
+        let a = NSMenuItem(title: "Pause in fullscreen / 全屏暂停", action: #selector(toggleAuto), keyEquivalent: "")
+        a.target = self; a.state = autoPause ? .on : .off; menu.addItem(a); autoItem = a
+        if #available(macOS 13.0, *) {
+            let login = NSMenuItem(title: "Launch at login / 开机自启", action: #selector(toggleStartup), keyEquivalent: "")
+            login.target = self; menu.addItem(login); startupItem = login; refreshStartup()
+        }
         menu.addItem(.separator())
         add("Quit / 退出", #selector(quit))
+        let nc = NSWorkspace.shared.notificationCenter
+        nc.addObserver(self, selector: #selector(sleepScreen), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        nc.addObserver(self, selector: #selector(wakeScreen), name: NSWorkspace.screensDidWakeNotification, object: nil)
         item?.menu = menu
         guard let base = Bundle.main.resourceURL?.appendingPathComponent("scene"),
               FileManager.default.fileExists(atPath: base.appendingPathComponent("index.html").path) else {
@@ -40,7 +70,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     }
     func build() {
         guard let screen = NSScreen.screens.first, let base = root else { return }
-        ready = false
+        ready = false; rendering = true; pending = false; ticks = 0
         window?.orderOut(nil); window?.close()
         let w = WallpaperWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
@@ -63,7 +93,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard webView === web else { return }
         ready = true
-        run("wallpaper.native();wallpaper.setPaused(" + (paused ? "true" : "false") + ")")
+        run("wallpaper.native();wallpaper.setPaused(" + (paused ? "true" : "false") + ");wallpaper.quality(\'" + quality + "\')")
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let allowed = action.request.url?.isFileURL == true && action.request.url?.standardizedFileURL.path == root?.appendingPathComponent("index.html").standardizedFileURL.path
@@ -72,6 +102,12 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     func run(_ js: String) { guard ready else { return }; web?.evaluateJavaScript(js, completionHandler: nil) }
     func tick() {
         guard ready, !pending, let w = window, let view = web else { return }
+        if ticks % 10 == 0 {
+            let next = !sleeping && (!autoPause || !fullscreen())
+            if next != rendering { rendering = next; run("wallpaper.setActive(" + (next ? "true" : "false") + ")") }
+        }
+        ticks += 1
+        guard rendering, !paused else { return }
         let p = NSEvent.mouseLocation
         let f = w.frame
         let inside = f.contains(p) && NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
@@ -79,6 +115,42 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let y = (f.maxY - p.y) / max(1, f.height)
         pending = true
         view.evaluateJavaScript("wallpaper.pointer(\(x),\(y),\(inside ? "true" : "false"))") { [weak self] _, _ in self?.pending = false }
+    }
+    func fullscreen() -> Bool {
+        guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier != "com.apple.finder",
+              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+        let display = CGDisplayBounds(CGMainDisplayID())
+        return list.contains { w in
+            guard (w[kCGWindowOwnerPID as String] as? Int) == Int(front.processIdentifier),
+                  (w[kCGWindowLayer as String] as? Int) == 0,
+                  let b = w[kCGWindowBounds as String] as? [String: Any],
+                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { return false }
+            return r.minX <= display.minX+3 && r.minY <= display.minY+3 && r.maxX >= display.maxX-3 && r.maxY >= display.maxY-3
+        }
+    }
+    @objc func setQuality(_ sender: NSMenuItem) {
+        guard let q = sender.representedObject as? String else { return }
+        quality = q; prefs.set(q, forKey: "quality")
+        for i in performanceItems { i.state = (i.representedObject as? String) == q ? .on : .off }
+        run("wallpaper.quality('" + q + "')")
+    }
+    @objc func toggleAuto() { autoPause.toggle(); prefs.set(autoPause, forKey: "autoPause"); autoItem?.state = autoPause ? .on : .off; ticks = 0 }
+    @objc func sleepScreen() { sleeping = true; ticks = 0 }
+    @objc func wakeScreen() { sleeping = false; ticks = 0 }
+    func refreshStartup() {
+        if #available(macOS 13.0, *) { startupItem?.state = SMAppService.mainApp.status == .enabled ? .on : .off }
+    }
+    @objc func toggleStartup() {
+        if #available(macOS 13.0, *) {
+            do {
+                if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+                else { try SMAppService.mainApp.register() }
+                if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+            } catch {
+                let a = NSAlert(); a.messageText = "Login item could not be changed"; a.informativeText = error.localizedDescription; a.runModal()
+            }
+            refreshStartup()
+        }
     }
     @objc func jump() { run("wallpaper.jump()") }
     @objc func pause() { paused.toggle(); run("wallpaper.setPaused(" + (paused ? "true" : "false") + ")") }

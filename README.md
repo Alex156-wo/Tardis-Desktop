@@ -4,7 +4,7 @@
 
 A lightweight, offline, interactive sci-fi desktop wallpaper for Windows and macOS. A drifting, translucent TARDIS and a perspective starfield respond to your mouse. No login, AI API, or internet required by the wallpaper.
 
-**Status: v0.1 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
+**Status: v0.3 experimental prototype.** Native desktop behavior has not yet been tested on physical Windows and Mac devices.
 
 ## Download / 下载
 
@@ -15,7 +15,7 @@ Open [GitHub Actions](https://github.com/Alex156-wo/Tardis-Desktop/actions/workf
 
 No Vercel or web hosting is needed. The desktop software is independent of the [original TARDIS Talk web project](https://github.com/Alex156-wo/Tardis).
 
-## Build and limitations
+## Controls\n\nUse the system tray / menu bar for performance profiles, fullscreen auto-pause, optional launch at login, time jumps and HUD visibility. Balanced retains the V0.2 visual design. macOS login toggle requires macOS 13 or later.\n\n## Build and limitations
 
 See [desktop development guide](desktop/README.md).
 
