@@ -3,10 +3,9 @@ const src=fs.readFileSync('desktop/scene/index.html','utf8').match(/<script>([\s
 const begin=src.indexOf('const characterGifts='),end=src.indexOf('\nmigrateUniverse(archiveState);',begin);
 assert(begin>=0&&end>begin);
 const state={mail:[],cards:[],items:{},companion:{routine:null,day:'',fired:[],plan:null,bootDay:'',lastAt:0,pending:[],override:null}};
-const ctx=vm.createContext({console,Date,Math,JSON,Map,Number,Array,Object,archiveOnly:false,native:false,archiveState:state,ARCHIVE_KEY:'test',localStorage:{setItem(){}},localDay:d=>{d=d||new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},document:{querySelector:()=>null,hidden:false},active:false,paused:true,t:0,note(){},renderArchive(){},archiveTab:'log',archiveDetail:null,archiveSnapshot(){return {state,world:0}},award(id){state.items[id]=(state.items[id]||0)+1},globalAssert:assert});
+const ctx=vm.createContext({console,Date,Math,JSON,Map,Number,Array,Object,archiveOnly:false,native:false,archiveState:state,ARCHIVE_KEY:'test',writeArchiveData(){},localStorage:{setItem(){}},localDay:d=>{d=d||new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},document:{querySelector:()=>null,hidden:false},active:false,paused:true,t:0,note(){},renderArchive(){},archiveTab:'log',archiveDetail:null,archiveSnapshot(){return {state,world:0}},award(id){state.items[id]=(state.items[id]||0)+1},globalAssert:assert});
 vm.runInContext(src.slice(begin,end),ctx);
 vm.runInContext(`
-showArrival=()=>{};
 const a=globalAssert;const r=normalizeRoutine({enabled:true,start:'08:30',end:'17:15',lunch:'12:00',days:[1,2,3,4,5]});
 const d=new Date(2026,11,11,8,30);const p=makeDailyPlan(d,r,()=>.5);a.equal(p.slots.find(x=>x.id==='start').at,d.getTime());a.equal(p.slots.find(x=>x.id==='end').at,new Date(2026,11,11,17,15).getTime());
 a.ok(!p.slots.some(x=>x.kind.includes('commute')));a.ok(!makeDailyPlan(new Date(2026,11,12),r,()=>.5).slots.some(x=>x.kind==='workStart'));
