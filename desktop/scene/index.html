@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:"><title>TARDIS Desktop · Quiet Beacon — Archive Reading 0.8.2</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:"><title>TARDIS Desktop · Quiet Beacon — Blue Hour 0.8.3</title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#cee4f2;font:12px system-ui,-apple-system,sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%}.hud{position:absolute;right:4vw;bottom:7vh;max-width:250px;pointer-events:none;text-align:right;opacity:.74;text-shadow:0 1px 12px #6cbbff33}.eyebrow{font:9px ui-monospace,monospace;letter-spacing:.28em;color:#8ab7d4}.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#96ecd9;box-shadow:0 0 10px #96ecd9;margin-right:8px}.where{font-size:16px;font-weight:300;letter-spacing:.07em;margin:8px 0}.line{height:1px;width:85px;background:linear-gradient(90deg,transparent,#8bb9d966);margin:10px 0 10px auto}.msg{font-size:11px;color:#abc5d8;line-height:1.6}.clock{position:absolute;right:4vw;top:6vh;letter-spacing:.18em;font:10px ui-monospace,monospace;color:#80a1bd88;pointer-events:none}.controls{position:absolute;bottom:2vh;left:50%;transform:translateX(-50%);display:flex;gap:7px;opacity:0;transition:opacity .3s}.controls:hover,.controls:focus-within{opacity:1}button{border:1px solid #779fbe44;background:#12243966;color:#bad5e8;border-radius:20px;padding:7px 13px;cursor:pointer;font-size:11px}body.native .controls{display:none}body.clean .hud,body.clean .clock{display:none}
 
 /* Shared glass design system: every future panel uses these tokens. */
@@ -773,9 +773,9 @@ function nebula(){
    const edge=smooth((Math.hypot((u-.53)*1.15,(v-.50)*.96)-.29)*1.94);
    const grain=(fieldHash(i,j,key+209)-.5)*1.45;
    const k=(j*w+i)*4;
-   data[k]=3-edge*2+ink[0]*(silk*.38+lip*.095)+violet[0]*mauve*.23+grain;
-   data[k+1]=7-edge*4+ink[1]*(silk*.42+lip*.126+mineral*5)+violet[1]*mauve*.14+grain;
-   data[k+2]=15-edge*8+ink[2]*(silk*.49+lip*.12)+violet[2]*mauve*.22+grain;
+   data[k]=7-edge*2+ink[0]*(silk*.45+lip*.105)+violet[0]*mauve*.22+grain;
+   data[k+1]=15-edge*4+ink[1]*(silk*.54+lip*.156+mineral*5)+violet[1]*mauve*.16+grain;
+   data[k+2]=30-edge*8+ink[2]*(silk*.64+lip*.155)+violet[2]*mauve*.24+grain;
    data[k+3]=255;
   }
  }
@@ -787,9 +787,9 @@ function nebula(){
   const u=fieldHash(j,25,key),v=fieldHash(j,26,key);
   const spine=.53-.36*((u-.51)*aspect),q=fieldHash(j,27,key);
   if(q>.44&&Math.abs(v-spine)>.21)continue;
-  const size=.31+fieldHash(j,28,key)*.57;
-  b.globalAlpha=.12+Math.pow(q,1.7)*.31;
-  b.fillStyle=q>.94?'#e3cfb5':q>.53?'#afd8f6':'#779fcd';
+  const size=.37+fieldHash(j,28,key)*.67;
+  b.globalAlpha=.14+Math.pow(q,1.7)*.37;
+  b.fillStyle=q>.94?'#e6ceb1':q>.53?'#b7e3fa':'#8bb6da';
   b.fillRect(u*W,v*H,size,size);
  }
  b.globalAlpha=1;paintLandmark(b,world);
@@ -808,11 +808,16 @@ function resize(){
 }
 function pointer(x,y,inside=true,respond=inside){
  if(!Number.isFinite(x)||!Number.isFinite(y)){mouse.live=false;mouse.respond=false;return}
- const tx=x*W,ty=y*H;
- if(respond&&(!mouse.respond||Math.abs(tx-mouse.tx)+Math.abs(ty-mouse.ty)>.65))mouse.mark++;
- const moved=inside&&(!mouse.live||Math.abs(tx-mouse.tx)+Math.abs(ty-mouse.ty)>1);
+ const tx=x*W,ty=y*H,previousLive=mouse.live,previousResponse=mouse.respond;
+ const displacement=Math.abs(tx-mouse.tx)+Math.abs(ty-mouse.ty);
+ if(respond&&(!previousResponse||displacement>.65))mouse.mark++;
+ const moved=inside&&(!previousLive||displacement>1);
+ // An exposed desktop pointer wakes the existing render loop on entry/move.
+ // No new loop, timers, particle layers or permanently faster idle rate.
  mouse.tx=tx;mouse.ty=ty;if(!mouse.live){mouse.x=tx;mouse.y=ty}mouse.live=inside;mouse.respond=respond;
- if(moved&&paintedBox&&Math.abs(tx-paintedBox.x)<paintedBox.r&&Math.abs(ty-paintedBox.y)<paintedBox.r)nudgeRender();
+ const nearBox=paintedBox&&Math.abs(tx-paintedBox.x)<paintedBox.r&&Math.abs(ty-paintedBox.y)<paintedBox.r;
+ if(moved&&respond&&(!lessMotion()||nearBox))nudgeRender(!previousResponse);
+ else if(previousResponse&&!respond&&!lessMotion())nudgeRender();
 }
 function nextWorld(current,rng=Math.random){const i=Math.floor(rng()*(worlds.length-1));return i>=current?i+1:i}
 function jump(target,background=false){world=Number.isInteger(target)&&target>=0&&target<worlds.length?target:nextWorld(world);lastJump=Date.now();archiveState.lastTravel=lastJump;record(lastJump,false,true,true);flash=1;nebula();ui();saveArchive();if(!background)renderArchive();else if(archiveTab==='log'||archiveTab==='map')refreshArchiveQuietly()}
@@ -822,9 +827,9 @@ function project(v,angle,tilt,s,cx,cy){let [x,y,z]=v,ca=Math.cos(angle),sa=Math.
 const faces=[];
 function quad(v,color,stroke='#89b6d233'){faces.push({v,color,stroke})}
 function box(x,y,z,w,h,d,colors){let a=x-w/2,B=x+w/2,C=y-h/2,D=y+h/2,E=z-d/2,F=z+d/2;quad([[a,C,E],[B,C,E],[B,D,E],[a,D,E]],colors[0]);quad([[B,C,F],[a,C,F],[a,D,F],[B,D,F]],colors[1]);quad([[a,C,F],[a,C,E],[a,D,E],[a,D,F]],colors[2]);quad([[B,C,E],[B,C,F],[B,D,F],[B,D,E]],colors[3]);quad([[a,C,F],[B,C,F],[B,C,E],[a,C,E]],colors[4]);quad([[a,D,E],[B,D,E],[B,D,F],[a,D,F]],colors[5])}
-const blue=['#205083','#123154','#1c3e64','#2c6092','#437fb0','#081a30'];
-const crown=['#235580','#14365a','#21486e','#31699a','#4985ad','#0b2039'];
-const darkBlue=['#122e50','#0a213f','#102949','#183e66','#305780','#08162a'];
+const blue=['#2c6399','#1b416a','#25507d','#397bae','#5b95c0','#102846'];
+const crown=['#2b6593','#1f486d','#2c587d','#3d78ab','#5898c0','#142d48'];
+const darkBlue=['#1b3e62','#0f2b4b','#18385c','#245278','#3a6790','#0f233b'];
 box(0,1.49,0,1.73,.16,1.73,blue);
 box(0,1.572,0,1.75,.034,1.75,darkBlue);
 box(0,1.415,0,1.749,.026,1.749,crown);
@@ -1163,22 +1168,35 @@ function ship(dt){
 }
 function draw(dt){
  ctx.clearRect(0,0,W,H);
- if(mouse.live){mouse.x+=(mouse.tx-mouse.x)*.23;mouse.y+=(mouse.ty-mouse.y)*.23}
+ if(mouse.live){const blend=1-Math.exp(-Math.max(dt,.012)*28);mouse.x+=(mouse.tx-mouse.x)*blend;mouse.y+=(mouse.ty-mouse.y)*blend}
  const subtle=lessMotion(),speed=subtle?.22:1;
- const scale=Math.min(W,H)*.81,radius=Math.min(W,H)*.14,foreground=[],skyLine=H*(horizonFor(world)-(world===12?.041:world===1||world===5?.058:0));
+ const shortSide=Math.min(W,H),scale=shortSide*.81,radius=Math.max(62,Math.min(148,shortSide*.175)),foreground=[],skyLine=H*(horizonFor(world)-(world===12?.041:world===1||world===5?.058:0));
  for(let p of particles){
   p.z-=dt*speed*(.012+flash*.024);
   if(p.z<.15){p.z=1.65;p.x=rand(-1.4,1.4);p.y=rand(-1.2,1.2);p.ox=p.oy=p.vx=p.vy=0}
   const q=1/(p.z+.33);
   let x=W*.52+p.x*scale*q+Math.sin(t*.15*speed+p.phase)*9*q,y=H*.48+p.y*scale*q+Math.cos(t*.11*speed+p.phase)*8*q;
+  // Local displacement only on an exposed desktop. Reduced motion never
+  // pushes nearby particles. Clear a prior wake immediately in that mode.
+  if(subtle){p.ox=p.oy=p.vx=p.vy=0}
   const dx=x+p.ox-mouse.x,dy=y+p.oy-mouse.y;
-  if(mouse.live&&!subtle&&dt>0&&Math.abs(dx)<radius&&Math.abs(dy)<radius){
+  let response=0;
+  if(mouse.live&&mouse.respond&&!subtle&&dt>0&&Math.abs(dx)<radius&&Math.abs(dy)<radius){
    const d=Math.hypot(dx,dy);
-   if(d<radius&&d>1){const force=(1-d/radius)*1.8;p.vx+=dx/d*force;p.vy+=dy/d*force}
+   if(d<radius&&d>1){
+    response=1-d/radius;
+    const force=response*2.95*Math.min(1.25,dt*30);
+    p.vx+=dx/d*force;p.vy+=dy/d*force;
+   }
   }
-  p.vx=(p.vx-p.ox*.017)*.90;p.vy=(p.vy-p.oy*.017)*.90;p.ox+=p.vx;p.oy+=p.vy;x+=p.ox;y+=p.oy;
+  if(p.ox||p.oy||p.vx||p.vy){
+   p.vx=(p.vx-p.ox*.024)*.86;p.vy=(p.vy-p.oy*.024)*.86;
+   p.ox=Math.max(-24,Math.min(24,p.ox+p.vx));p.oy=Math.max(-24,Math.min(24,p.oy+p.vy));
+   if(!response&&Math.abs(p.ox)+Math.abs(p.oy)+Math.abs(p.vx)+Math.abs(p.vy)<.026)p.ox=p.oy=p.vx=p.vy=0;
+   x+=p.ox;y+=p.oy;
+  }
   if(x<-4||x>W+4||y<-4||y>H+4||y>skyLine-1)continue;
-  const r=Math.max(.36,p.size*q), a=Math.min(.88,(.22+.29*q)*(.93+.07*Math.sin(t*.54+p.phase)));
+  const r=Math.max(.41,p.size*q), a=Math.min(.92,(.31+.32*q)*(.94+.06*Math.sin(t*.54+p.phase))+.13*response);
   const tint=p.tint>.955?2:p.tint>.53?1:0;
   if(p.z<.28&&p.tint>.867&&r>1.08){foreground.push([x,y,r,a,tint]);continue}
   starLight(x,y,r,a,tint,p.tint>.981);
@@ -1190,7 +1208,7 @@ function draw(dt){
 }
 function starLight(x,y,r,alpha,tint,spikes){
  ctx.globalAlpha=alpha;
- ctx.fillStyle=tint===2?'#e9cda5':tint===1?'#cceafa':'#8bbfdf';
+ ctx.fillStyle=tint===2?'#eed5b1':tint===1?'#d7f1ff':'#ace1fc';
  if(r>.98){
    const d=r*5.2;ctx.drawImage(glowSprites[tint],x-d/2,y-d/2,d,d);
  }
