@@ -24,7 +24,7 @@ jobs:
       - name: Install standard Chromium test environment
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps --only-shell chromium
       - name: Test actual browser and both simulated backup bridges
         run: node desktop/tests/archive-desktop-browser.cjs
       - uses: actions/upload-artifact@v4
