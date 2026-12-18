@@ -1,0 +1,34 @@
+name: Archive Flight 0.8.1 browser verification
+on:
+  push:
+    branches: ['astra/flight-guide-v0.8.0']
+    paths: ['.github/workflows/desktop-archive-browser.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify renderer and Gesture/Companion units
+        run: |
+          python3 -c "import hashlib,pathlib,re; p=pathlib.Path('desktop/scene/index.html'); b=p.read_bytes(); assert hashlib.sha256(b).hexdigest()=='059fb7055cadd4167d73671e3e569c00a6ecceb3e41b63fa19c192a8b8b89aa7'; pathlib.Path('/tmp/archive-scene.js').write_text(re.search(r'<script>(.*?)</script>',b.decode(),re.S).group(1))"
+          node --check /tmp/archive-scene.js
+          node desktop/tests/gestures.cjs
+          node desktop/tests/companion.cjs
+      - name: Install standard Chromium test environment
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Test actual browser and both simulated backup bridges
+        run: node desktop/tests/archive-desktop-browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TARDIS-Desktop-v0.8.1-Archive-preview
+          path: desktop/out/TARDIS-Desktop-0.8.1-Archive-preview.png
+          if-no-files-found: error
