@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>TARDIS Desktop · Quiet Beacon — Flight Guide</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"><title>TARDIS Desktop · Quiet Beacon — Archive Flight 0.8.1</title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#cee4f2;font:12px system-ui,-apple-system,sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%}.hud{position:absolute;right:4vw;bottom:7vh;max-width:250px;pointer-events:none;text-align:right;opacity:.74;text-shadow:0 1px 12px #6cbbff33}.eyebrow{font:9px ui-monospace,monospace;letter-spacing:.28em;color:#8ab7d4}.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#96ecd9;box-shadow:0 0 10px #96ecd9;margin-right:8px}.where{font-size:16px;font-weight:300;letter-spacing:.07em;margin:8px 0}.line{height:1px;width:85px;background:linear-gradient(90deg,transparent,#8bb9d966);margin:10px 0 10px auto}.msg{font-size:11px;color:#abc5d8;line-height:1.6}.clock{position:absolute;right:4vw;top:6vh;letter-spacing:.18em;font:10px ui-monospace,monospace;color:#80a1bd88;pointer-events:none}.controls{position:absolute;bottom:2vh;left:50%;transform:translateX(-50%);display:flex;gap:7px;opacity:0;transition:opacity .3s}.controls:hover,.controls:focus-within{opacity:1}button{border:1px solid #779fbe44;background:#12243966;color:#bad5e8;border-radius:20px;padding:7px 13px;cursor:pointer;font-size:11px}body.native .controls{display:none}body.clean .hud,body.clean .clock{display:none}
 
 /* Shared glass design system: every future panel uses these tokens. */
@@ -49,8 +49,24 @@ body.archiveOnly .guideText h3{font-size:16px;margin-bottom:2px}
 body.archiveOnly .guideClose{position:static;width:auto;height:auto;margin-top:12px;padding:9px 17px;background:#dfbd83;color:#182530;font-weight:700}
 @media(max-width:640px){.quickGuide{padding:12px}.guideFrame{background:#102333;border:1px solid #3d5c71;border-radius:14px;padding:18px}
 #quickGuideArtwork{display:none}.guideText{position:static;inline-size:auto;block-size:auto;padding:0;margin:0;clip-path:none;white-space:normal;font-size:14px;line-height:1.65}.guideText h2{font-size:22px}.guideText h3{font-size:16px;margin-bottom:2px}.guideClose{position:static;width:auto;height:auto;margin-top:12px;padding:9px 17px;background:#dfbd83;color:#182530;font-weight:700}}
-</style></head><body><canvas id="sky" aria-hidden="true" style="pointer-events:none"></canvas><canvas id="space" tabindex="-1" aria-label="Interactive three-dimensional starfield"></canvas><canvas id="ship-scene" aria-hidden="true" style="pointer-events:none;inset:0 auto auto 0;width:auto;height:auto;opacity:0"></canvas><div class="clock" id="clock"></div><div class="hud"><div class="eyebrow"><span class="dot"></span>TARDIS / LOCAL SIGNAL</div><div class="where" id="where"></div><div class="line"></div><div class="msg" id="msg"></div></div><div class="controls" id="desktopControls"><button onclick="wallpaper.archive()">Archive</button><button onclick="wallpaper.jump()">Time jump</button><button onclick="wallpaper.toggle()">Pause / resume</button><button onclick="wallpaper.hud()">HUD</button><button onclick="wallpaper.quality('eco')">Eco</button><button onclick="wallpaper.quality('balanced')">Balanced</button><button onclick="wallpaper.quality('high')">High</button><button id="eventPreview" type="button">Meteor demo</button><button id="companionPreview" type="button">Signal demo</button></div>
-<aside class="archive panelGlass" id="archive" inert aria-hidden="true" aria-label="TARDIS archive"><div class="archiveHead"><span class="eyebrow">TARDIS / MEMORY MATRIX</span><button class="glassClose" onclick="wallpaper.archive(false)" aria-label="Close archive">×</button></div><h2 class="glassTitle">TARDIS Archive</h2><nav id="archiveNav"><button data-tab="log" aria-pressed="true">Journeys</button><button data-tab="signals" aria-pressed="false">Signals</button><button data-tab="mail" aria-pressed="false">Letters</button><button data-tab="collection" aria-pressed="false">Collection</button><button data-tab="map" aria-pressed="false">Star map</button><button data-tab="postcards" aria-pressed="false">Postcards</button><button data-tab="wishes" aria-pressed="false">Wishes</button><button data-tab="routine" aria-pressed="false">Routine</button></nav><div id="archiveText" class="glassScroll"></div></aside><div class="toast" id="toast" role="status"></div>
+
+.archive nav#archiveNav{display:block;margin-bottom:12px}
+.archiveMain,.archiveSub,.archiveExtras{display:flex;flex-wrap:wrap;gap:7px}
+.archiveMain .archiveOptionsLink{margin-left:auto;opacity:.74}
+.archiveMain button[aria-pressed=true]{background:#2b4e6190;border-color:#8db9cc88;color:#eaf6fa}
+.archiveSub{margin-top:8px;padding-top:6px;border-top:1px solid #81a9bb2b}
+.archiveSub button{padding:4px 10px;border-color:#536e804d;font-size:11px}
+.archiveSub[hidden],.archiveExtras[hidden]{display:none!important}
+.archiveExtras{margin-top:12px;padding-top:10px;border-top:1px solid #81a9bb2b}
+.archiveExtras button{font-size:11px}
+</style></head><body><canvas id="sky" aria-hidden="true" style="pointer-events:none"></canvas><canvas id="space" tabindex="-1" aria-label="Interactive three-dimensional starfield"></canvas><canvas id="ship-scene" aria-hidden="true" style="pointer-events:none;inset:0 auto auto 0;width:auto;height:auto;opacity:0"></canvas><div class="clock" id="clock"></div><div class="hud"><div class="eyebrow"><span class="dot"></span>TARDIS / LOCAL SIGNAL</div><div class="where" id="where"></div><div class="line"></div><div class="msg" id="msg"></div></div><div class="controls" id="desktopControls"><button onclick="wallpaper.archive()">Archive</button></div>
+<aside class="archive panelGlass" id="archive" inert aria-hidden="true" aria-label="TARDIS archive"><div class="archiveHead"><span class="eyebrow">TARDIS / MEMORY MATRIX</span><button class="glassClose" onclick="wallpaper.archive(false)" aria-label="Close archive">×</button></div><h2 class="glassTitle">TARDIS Archive</h2><nav id="archiveNav" aria-label="Archive sections">
+ <div class="archiveMain"><button data-tab="log" aria-pressed="true">Journeys</button><button data-tab="signals" aria-pressed="false">Signals</button><button data-tab="collection" aria-pressed="false">Keepsakes</button><button data-tab="options" class="archiveOptionsLink" aria-pressed="false">Options</button></div>
+ <div id="navTravel" class="archiveSub"><button data-tab="map" aria-pressed="false">Star map</button></div>
+ <div id="navSignals" class="archiveSub" hidden><button data-tab="mail" aria-pressed="false">Kept letters</button></div>
+ <div id="navKeepsakes" class="archiveSub" hidden><button data-tab="postcards" aria-pressed="false">Postcards</button><button data-tab="wishes" aria-pressed="false">Wishes</button></div>
+ <div id="navOptions" class="archiveSub" hidden><button data-tab="routine" aria-pressed="false">Local routine</button></div>
+</nav><div id="archiveText" class="glassScroll"></div><div id="archiveExtras" class="archiveExtras" hidden><button onclick="wallpaper.jump()">Time jump</button><button onclick="wallpaper.toggle()">Pause / resume</button><button onclick="wallpaper.hud()">HUD</button><button onclick="wallpaper.quality('eco')">Eco</button><button onclick="wallpaper.quality('balanced')">Balanced</button><button onclick="wallpaper.quality('high')">High</button><button id="eventPreview" type="button">Meteor demo</button><button id="companionPreview" type="button">Signal demo</button></div></aside><div class="toast" id="toast" role="status"></div>
 <section id="quickGuide" class="quickGuide" role="dialog" aria-modal="true" aria-labelledby="guideHeading" hidden><div class="guideFrame"><svg id="quickGuideArtwork" viewBox="0 0 940 600" width="940" height="600" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
   <linearGradient id="flightGuideInk" x2="1" y2="1"><stop stop-color="#122638"/><stop offset="1" stop-color="#08111c"/></linearGradient>
@@ -95,7 +111,7 @@ body.archiveOnly .guideClose{position:static;width:auto;height:auto;margin-top:1
    <text x="57" y="352">或按 Tab，让 Archive 显现。</text>
    <text x="57" y="384">安装版：从托盘或菜单栏</text>
    <text x="57" y="407">选择 Archive。</text>
-   <text x="57" y="448" fill="#769bab" font-size="12">星图、来信和指南都在里面。</text>
+   <text x="57" y="448" fill="#769bab" font-size="12">旅程、来信、珍藏都在里面。</text>
    <text x="352" y="329">单击空白：召来蓝盒。</text>
    <text x="352" y="352">双击空白：预约下次落点。</text>
    <text x="352" y="375">按住空白：让蓝盒稳定下来。</text>
@@ -121,7 +137,7 @@ body.archiveOnly .guideClose{position:static;width:auto;height:auto;margin-top:1
 <h3>找到档案</h3><p>浏览器：鼠标移到底部中间或按 Tab，再打开 Archive。安装版：从托盘或菜单栏打开 Archive。</p>
 <h3>回应小蓝盒</h3><p>单击空白召唤，双击预约下趟落点，按住空白可以稳定它。鼠标停在盒身两秒多，门会打开。</p>
 <h3>把旧档带走</h3><p>从支持备份的旧版进入 Archive → Journeys → Archive copies → Download this archive。新版先预览，再点击 Save as separate copy。之后可打开副本或切回原档；不同路径不会自动共享档案。</p>
-<p class="nativeGuideNote">上面的备份步骤适用于独立 HTML。当前原生档案与独立 HTML 不共用存档，安装版不提供该备份入口。</p><p>指南可从 Archive → Journeys → Quick guide 重看；也可按 Esc 关闭。</p></div>
+<p class="nativeGuideNote">安装版和独立 HTML 不会自动共用档案。分别用 Archive copies 导出或预览，安全地另存一份。</p><p>指南可从 Archive → Journeys → Quick guide 重看；也可按 Esc 关闭。</p></div>
 <button type="button" class="guideClose" id="guideClose">关闭指南</button></div></section>
 <script>
 'use strict';
@@ -246,7 +262,7 @@ function drawStarMap(host){const map=svgNode('svg',{viewBox:'0 0 340 240',class:
  const route=archiveState.log.slice(0,5).reverse().map(l=>worlds.findIndex(w=>w[0]===l.world)).filter(i=>i>=0);for(let i=1;i<route.length;i++){const [x,y]=chartPoints[route[i-1]],[xx,yy]=chartPoints[route[i]];map.append(svgNode('path',{d:'M'+x+' '+y+' Q'+(x+xx)/2+' '+((y+yy)/2-12)+' '+xx+' '+yy,fill:'none',stroke:'#9ccbe8','stroke-dasharray':'3 4',opacity:.7}))}
  for(let i=0;i<worlds.length;i++){const [x,y]=chartPoints[i],visited=!!archiveState.visited[i],current=i===world,g=svgNode('g',{role:'button',tabindex:0,'aria-label':worlds[i][0],transform:'translate('+x+' '+y+')'});g.append(svgNode('circle',{r:current?12:9,fill:current?'#75c9ef33':'#19394d33',stroke:current?'#e0f4ff':'#52738a','stroke-dasharray':visited?'none':'2 3'}),svgNode('circle',{r:current?4:visited?2.8:1.7,fill:visited?'#c1e8fa':'#688ba3'}));const txt=svgNode('text',{x:0,y:20,'text-anchor':'middle','font-size':8,fill:visited?'#bbdced':'#688ba3'});txt.textContent=String(i+1).padStart(2,'0');g.append(txt);const key='star-'+i;g.setAttribute('data-map-origin',key);const activate=()=>openMapDestination(i,key);g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}});map.append(g)}host.append(map);
  append(host,'div','glassSection','RECENT ROUTE · LAST '+archiveState.log.length+' JUMPS');for(const l of archiveState.log){const i=worlds.findIndex(w=>w[0]===l.world),key='recent-'+l.at+'-'+i;const n=card(host,l.world,dateLabel(l.at),null,i>=0?()=>openMapDestination(i,key):null);if(i>=0)n.setAttribute('data-map-origin',key)}
- append(host,'div','glassSection','DESTINATIONS · '+worlds.filter((_,i)=>archiveState.visited[i]).length+' / '+worlds.length+' EXPLORED');for(let i=0;i<worlds.length;i++){const key='place-'+i;card(host,String(i+1).padStart(2,'0')+' · '+worlds[i][0],i===world?'CURRENT LOCATION':archiveState.visited[i]?'EXPLORED':'UNEXPLORED',null,()=>openMapDestination(i,key)).setAttribute('data-map-origin',key)}
+ append(host,'div','glassSection','ALL DESTINATIONS · '+worlds.length);for(let i=0;i<worlds.length;i++){const key='place-'+i;card(host,String(i+1).padStart(2,'0')+' · '+worlds[i][0],i===world?'CURRENT LOCATION':archiveState.visited[i]?'EXPLORED':'UNEXPLORED',null,()=>openMapDestination(i,key)).setAttribute('data-map-origin',key)}
 }
 function renderDestination(host,i){if(!worlds[i])return;const visited=!!archiveState.visited[i];card(host,worlds[i][0],i===world?'CURRENT LOCATION':visited?'EXPLORED · '+(archiveState.visitCounts[i]||1)+' VISITS':'UNEXPLORED',visited?postcards[i]:'A destination awaits.');const button=append(host,'button','pillButton',i===world?'Already here':'Travel here');button.disabled=i===world||routinePending;button.onclick=()=>sendCompanion('jump',{world:i});if(!native&&!archiveOnly){const demo=append(host,'button','pillButton','Preview local signal');demo.onclick=()=>{showSignals();companionDemo=locationEvent(i);openedSignal=null;renderArchive()}}if(visited){append(host,'div','glassSection','KEPT MEMORIES');for(const m of archiveState.mail.filter(x=>x.world===i).slice(0,3))mailPanel(host,m);for(const p of archiveState.cards.filter(x=>x.world===i).slice(0,3))postcardPanel(host,p)}}
 function postcardArt(index){const canvas=document.createElement('canvas');canvas.width=440;canvas.height=220;canvas.className='postcardArt';const g=canvas.getContext('2d');const w=440,h=220,colors=worlds[index];let grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#071321');grad.addColorStop(.6,colors[2]);grad.addColorStop(1,'#0b1829');g.fillStyle=grad;g.fillRect(0,0,w,h);for(let i=0;i<95;i++){let x=(i*71.7+index*83)%w,y=(i*i*13.7+index*9)%h;g.globalAlpha=.2+(i%5)*.13;g.fillStyle='#e0f5ff';g.fillRect(x,y,i%8===0?2:1,i%8===0?2:1)}g.globalAlpha=1;for(let i=0;i<7;i++){paintStar(g,(i*67+index*38+20)%w,(i*29+index*17+15)%120,5+(i%3)*2,i===3&&index===1)}
@@ -289,7 +305,17 @@ function acceptCompanion(raw){if(archiveOnly||typeof raw!=='string'||raw.length>
  if(!persistCompanion()){archiveState.companion=old;return {ok:false,error:'Unable to save local settings.'}}refreshCompanionBadge();return {ok:true,snapshot:archiveSnapshot()}}
 function resolveCompanion(result){routinePending=false;routineError=result?.ok?'':result?.error||'Could not save. Please try again.';if(archiveOnly&&result?.snapshot){archiveState=result.snapshot.state;migrateUniverse(archiveState);world=result.snapshot.world}if(result?.ok){routineDraft=null;if(openedSignal&&!archiveState.companion.pending.some(x=>x.id===openedSignal))openedSignal=null;if(archiveTab==='routine')note('✦ Settings saved')}refreshCompanionBadge();renderArchive()}
 function sendCompanion(action,data={}){const raw=JSON.stringify({action,...data});if(archiveOnly){routinePending=true;renderArchive();try{if(window.chrome?.webview)window.chrome.webview.postMessage('companion:'+raw);else if(window.webkit?.messageHandlers?.archiveCompanion)window.webkit.messageHandlers.archiveCompanion.postMessage(raw);else resolveCompanion({ok:false,error:'Unable to reach the wallpaper.'})}catch{resolveCompanion({ok:false,error:'Unable to reach the wallpaper.'})}return}resolveCompanion(acceptCompanion(raw))}
-function selectArchiveTab(tab){archiveTab=tab;archiveDetail=null;companionDemo=null;openedSignal=null;routineDraft=null;routineError='';for(const b of document.querySelectorAll('#archiveNav button'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab));renderArchive()}
+const archiveGroups={log:'log',map:'log',signals:'signals',mail:'signals',collection:'collection',postcards:'collection',wishes:'collection',options:'options',routine:'options'};
+function updateArchiveNav(){
+ const group=archiveGroups[archiveTab];
+ for(const [key,id] of [['log','navTravel'],['signals','navSignals'],['collection','navKeepsakes'],['options','navOptions']])document.getElementById(id).hidden=key!==group;
+ for(const button of document.querySelectorAll('#archiveNav button')){
+  const k=button.dataset.tab;const main=['log','signals','collection','options'].includes(k);
+  button.setAttribute('aria-pressed',String(k===(main?group:archiveTab)));
+ }
+ document.getElementById('archiveExtras').hidden=archiveTab!=='options'||!!archiveDetail||archiveOnly||native;
+}
+function selectArchiveTab(tab){archiveTab=tab;archiveDetail=null;companionDemo=null;openedSignal=null;routineDraft=null;routineError='';renderArchive()}
 function showSignals(id=null){openArchive(true);selectArchiveTab('signals');if(id&&archiveState.companion.pending.some(p=>p.id===id)){openedSignal=id;renderArchive()}}
 function renderRoutine(host){const c=archiveState.companion,r=routineDraft||(routineDraft={...c.routine,days:[...c.routine.days]});append(host,'div','glassSection','LOCAL CLOCK / YOUR ROUTINE');const mode=append(host,'article','glassCard');append(mode,'div','glassCardTitle',"Today's mode");append(mode,'div','glassBody',workMode(new Date(),c.routine,c.override)==='work'?'Workday · work hours and quiet breaks':'Day off · unhurried greetings and leisure surprises');const opts=append(mode,'div','routineDays');for(const [id,label] of [['auto','Automatic'],['work','Workday'],['rest','Day off']]){const b=append(opts,'button','pillButton',label);b.setAttribute('aria-pressed',String((c.override?.day===localDay()?c.override.mode:'auto')===id));b.disabled=routinePending;b.onclick=()=>sendCompanion('mode',{mode:id})}append(mode,'div','caseMeta','An override lasts only until midnight.');
  const panel=append(host,'article','glassCard');append(panel,'div','glassCardTitle','Weekly rhythm');append(panel,'div','glassBody','Use your computer clock. Workdays get work-related moments; days off have their own relaxed events.');
@@ -358,17 +384,92 @@ function parseArchiveBackup(text){
     !(c.plan===null||obj(c.plan)&&day(c.plan.day)&&str(c.plan.signature,1600)&&list(c.plan.slots,20,q=>obj(q)&&str(q.id,100)&&str(q.kind,80)&&nat(q.at)&&nat(q.until))))throw Error('Not a supported TARDIS backup, or records are incomplete.');
  return x;
 }
+let nativeCopyStatus=null,nativeCopyPending=null,copyViewEpoch=0,copySwitchArmed=false;
+function copyNative(){return archiveOnly&&!!(window.chrome?.webview||window.webkit?.messageHandlers?.archiveBackup)}
+function copyStorageStatus(){
+ try{const occupied=localStorage.getItem(COPY_STORAGE)!==null;return {occupied,found:!!readCopy(),usingRecovery,writable:true}}
+ catch{return {occupied:false,found:false,usingRecovery,writable:false}}
+}
+function backupName(){
+ const now=new Date(),time=[now.getHours(),now.getMinutes(),now.getSeconds()].map(x=>String(x).padStart(2,'0')).join('');
+ return 'TARDIS-'+(usingRecovery?'recovered':'original')+'-'+localDay(now)+'-'+time+'.json';
+}
+function backupExport(){
+ const text=JSON.stringify(archivePacket());parseArchiveBackup(text);
+ if(new Blob([text]).size>BACKUP_MAX)throw Error('Backup is too large.');
+ return {ok:true,text,name:backupName()};
+}
+function backupCommand(raw){
+ if(archiveOnly||typeof raw!=='string'||raw.length>5*1024*1024)return {ok:false,error:'Invalid or unavailable archive request.'};
+ let a;
+ try{a=JSON.parse(raw)}catch{return {ok:false,error:'Invalid archive request.'}}
+ if(!a||typeof a!=='object'||Array.isArray(a))return {ok:false,error:'Invalid archive request.'};
+ if(a.op==='status')return {ok:true,status:copyStorageStatus()};
+ if(a.op==='export'){
+  try{return backupExport()}catch{return {ok:false,error:'Could not export this backup. Nothing changed.'}}
+ }
+ if(a.op==='save'){
+  let packet;
+  try{
+   const text=JSON.stringify(a.packet);
+   if(new Blob([text]).size>BACKUP_MAX)throw Error('Too large');
+   packet=parseArchiveBackup(text);
+  }catch{return {ok:false,error:'This is not a valid backup. Nothing changed.'}}
+  try{
+   if(localStorage.getItem(COPY_STORAGE)!==null)return {ok:false,status:copyStorageStatus(),error:'A recovered copy already exists. Neither archive was overwritten.'};
+   localStorage.setItem(COPY_STORAGE,JSON.stringify(packet));
+   return {ok:true,status:copyStorageStatus(),message:'Saved as a separate copy. Your original archive is untouched.'};
+  }catch{return {ok:false,error:'Local storage would not accept a new copy. Your original archive was not changed.'}}
+ }
+ if(a.op==='switch'){
+  if(typeof a.recovered!=='boolean')return {ok:false,error:'Invalid archive choice.'};
+  if(a.recovered===usingRecovery)return {ok:true,status:copyStorageStatus(),switching:false};
+  try{
+   if(a.recovered&&!readCopy())return {ok:false,error:'Recovered copy not available.'};
+   localStorage.setItem(COPY_PICK,a.recovered?'recovered':'original');
+   copySwitchArmed=true;
+   return {ok:true,switching:true};
+  }catch{return {ok:false,error:'Unable to switch archives here. Nothing was removed.'}}
+ }
+ return {ok:false,error:'Unknown archive request.'};
+}
+function reloadBackupSlot(){
+ if(archiveOnly||!copySwitchArmed)return false;
+ copySwitchArmed=false;location.reload();return true;
+}
+function sendNativeBackup(op,data={}){
+ if(!copyNative()||nativeCopyPending)return;
+ nativeCopyPending={op,epoch:copyViewEpoch};renderArchive();
+ const raw=JSON.stringify({op,...data});
+ try{
+  if(window.chrome?.webview)window.chrome.webview.postMessage('backup:'+raw);
+  else window.webkit.messageHandlers.archiveBackup.postMessage(raw);
+ }catch{resolveBackup({ok:false,error:'Archive host unavailable. Nothing changed.'})}
+}
+function readBackupPreview(text){
+ backupPreview=null;
+ try{backupPreview=parseArchiveBackup(text);copyNote='Preview only. No archive has been changed.'}
+ catch{copyNote='This file could not be read as a TARDIS backup. No archive was changed.'}
+}
+function resolveBackup(result){
+ if(!archiveOnly||!nativeCopyPending)return;
+ const old=nativeCopyPending;nativeCopyPending=null;
+ if(archiveDetail?.kind!=='copies')return;
+ if(old.epoch!==copyViewEpoch){sendNativeBackup('status');return}
+ if(result?.status)nativeCopyStatus=result.status;
+ if(result?.cancelled){copyNote='Cancelled. Nothing was changed.';renderArchive();return}
+ if(!result?.ok){copyNote=result?.error||'Could not complete this request. Nothing was changed.';renderArchive();return}
+ if(old.op==='pick')readBackupPreview(result.fileText);
+ if(old.op==='save'){backupPreview=null;copyNote=result.message||'Saved as a separate copy.'}
+ if(old.op==='export')copyNote=result.message||'Backup exported. The file contains private letters and wishes.';
+ renderArchive();
+}
 function offerArchiveDownload(){
+ if(copyNative()){sendNativeBackup('export');return}
  let url;
  try{
-  const text=JSON.stringify(archivePacket());
-  parseArchiveBackup(text);
-  const blob=new Blob([text],{type:'application/json'});
-  if(blob.size>BACKUP_MAX)throw Error('Backup is too large.');
-  url=URL.createObjectURL(blob);const a=document.createElement('a');
-  const now=new Date(),time=[now.getHours(),now.getMinutes(),now.getSeconds()].map(x=>String(x).padStart(2,'0')).join('');
-  a.href=url;a.download='TARDIS-'+(usingRecovery?'recovered':'original')+'-'+localDay(now)+'-'+time+'.json';
-  document.body.append(a);a.click();a.remove();
+  const q=backupExport();url=URL.createObjectURL(new Blob([q.text],{type:'application/json'}));const a=document.createElement('a');
+  a.href=url;a.download=q.name;document.body.append(a);a.click();a.remove();
   copyNote='Backup handed to your browser. Keep the file private; it includes letters and wishes.';
  }catch{copyNote='Could not export this backup. Nothing was changed.'}
  finally{if(url)setTimeout(()=>URL.revokeObjectURL(url),1500)}
@@ -380,52 +481,57 @@ async function inspectBackupFile(file){
   if(!file)return;
   if(!file.size||file.size>BACKUP_MAX)throw Error('Choose a non-empty backup under 2 MB.');
   const text=await file.text();
-  if(request!==copyReadId||archiveDetail?.kind!=='copies')return;
-  backupPreview=parseArchiveBackup(text);copyNote='Preview only. No archive has been changed.';
+  if(request===copyReadId&&archiveDetail?.kind==='copies')readBackupPreview(text);
  }catch{if(request===copyReadId)copyNote='This file could not be read as a TARDIS backup. No archive was changed.'}
  finally{if(request===copyReadId&&archiveDetail?.kind==='copies')renderArchive()}
 }
 function keepBackupCopy(){
  if(!backupPreview)return;
- try{
-  if(localStorage.getItem(COPY_STORAGE)!==null){copyNote='A recovered copy already exists. Neither archive was overwritten.'}
-  else{
-   localStorage.setItem(COPY_STORAGE,JSON.stringify(backupPreview));backupPreview=null;
-   copyNote='Saved as a separate copy. Your original archive is untouched.';
-  }
- }catch{copyNote='Local storage would not accept a new copy. Your original archive was not changed.'}
- renderArchive();
+ if(copyNative()){sendNativeBackup('save',{packet:backupPreview});return}
+ const result=backupCommand(JSON.stringify({op:'save',packet:backupPreview}));
+ if(result.ok)backupPreview=null;
+ copyNote=result.ok?result.message:result.error;renderArchive();
 }
 function chooseArchive(recovered){
- try{
-  if(recovered&&!readCopy())throw Error('Copy not available.');
-  localStorage.setItem(COPY_PICK,recovered?'recovered':'original');location.reload();
- }catch{copyNote='Unable to switch archives here. Nothing was removed.';renderArchive()}
+ if(copyNative()){sendNativeBackup('switch',{recovered});return}
+ const r=backupCommand(JSON.stringify({op:'switch',recovered}));
+ if(r.ok&&r.switching){reloadBackupSlot();return}
+ if(!r.ok){copyNote=r.error;renderArchive()}
 }
-function showArchiveCopies(){copyReadId++;backupPreview=null;copyNote='';panelOpening=true;showDetail('copies',null)}
+function showArchiveCopies(){
+ copyReadId++;copyViewEpoch++;backupPreview=null;copyNote='';panelOpening=true;showDetail('copies',null);
+ if(copyNative()&&!nativeCopyPending)sendNativeBackup('status');
+}
 function renderArchiveCopies(host){
  const panel=append(host,'article','glassCard');
  append(panel,'div','glassCardTitle','Archive copies');
- const found=!!readCopy();
- append(panel,'div','glassMeta',usingRecovery?'VIEWING RECOVERED COPY':'VIEWING ORIGINAL ARCHIVE');
- append(panel,'div','glassBody','Keep a private backup for later. A backup opens as a separate archive and never replaces the original.');
- const download=append(panel,'button','pillButton','Download this archive');download.onclick=offerArchiveDownload;
- if(found){const pick=append(panel,'button','pillButton',usingRecovery?'Return to original archive':'Open recovered copy');pick.onclick=()=>chooseArchive(!usingRecovery)}
- if(!found){
-   const box=append(panel,'label','routineField','Preview a backup file');
-   const input=append(box,'input','routineInput');input.type='file';input.accept='.json,application/json';input.onchange=()=>inspectBackupFile(input.files?.[0]);
+ const nativeView=copyNative(),status=nativeView?nativeCopyStatus:copyStorageStatus();
+ const busy=nativeView&&!!nativeCopyPending;
+ if(status)append(panel,'div','glassMeta',status.usingRecovery?'VIEWING RECOVERED COPY':'VIEWING ORIGINAL ARCHIVE');
+ append(panel,'div','glassBody','Download a private backup. A backup opens as a separate archive and never replaces the original.');
+ append(panel,'div','glassMeta','A NEW FILE OR ANOTHER APP DOES NOT AUTOMATICALLY SHARE THIS ARCHIVE.');
+ const download=append(panel,'button','pillButton','Download this archive');download.disabled=busy;download.onclick=offerArchiveDownload;
+ if(status?.found){
+  const pick=append(panel,'button','pillButton',status.usingRecovery?'Return to original archive':'Open recovered copy');
+  pick.disabled=busy;pick.onclick=()=>chooseArchive(!status.usingRecovery);
  }
+ if(status&&!status.occupied&&status.writable){
+   if(nativeView){const pick=append(panel,'button','pillButton','Preview a backup file');pick.disabled=busy;pick.onclick=()=>sendNativeBackup('pick')}
+   else{const box=append(panel,'label','routineField','Preview a backup file');const input=append(box,'input','routineInput');input.type='file';input.accept='.json,application/json';input.onchange=()=>inspectBackupFile(input.files?.[0])}
+ }
+ if(status?.occupied&&!status.found)append(panel,'div','wishStatus','Another copy is stored here but cannot be read. It will not be overwritten.');
+ if(status&&!status.writable)append(panel,'div','wishStatus','Local storage is unavailable. Only export is available.');
  if(backupPreview){
    const a=backupPreview.archive;
    append(panel,'div','glassSection','BACKUP PREVIEW · '+dateLabel(backupPreview.savedAt));
    append(panel,'div','glassBody',a.visits+' journeys · '+a.mail.length+' saved letters · '+a.companion.pending.length+' sealed signals · '+a.wishes.length+' wishes · '+a.cards.length+' postcards');
-   const saveCopy=append(panel,'button','pillButton','Save as separate copy');saveCopy.onclick=keepBackupCopy;
-   const cancel=append(panel,'button','pillButton','Cancel preview');cancel.onclick=()=>{copyReadId++;backupPreview=null;copyNote='';renderArchive()};
+   const saveCopy=append(panel,'button','pillButton','Save as separate copy');saveCopy.disabled=busy;saveCopy.onclick=keepBackupCopy;
+   const cancel=append(panel,'button','pillButton','Cancel preview');cancel.disabled=busy;cancel.onclick=()=>{copyReadId++;backupPreview=null;copyNote='';renderArchive()};
  }
+ if(busy)append(panel,'div','glassMeta','WAITING FOR THE ARCHIVE WINDOW…');
  if(copyNote){const note=append(panel,'div','wishStatus',copyNote);note.setAttribute('role','status')}
 }
 
-// The guide has its own preference, independent of the archive and restore slot.
 const GUIDE_DONE='tardis.desktop.quick-guide.v1';
 const guidePanel=document.getElementById('quickGuide'),guideClose=document.getElementById('guideClose');
 let guideDismissed=false,guideReturn=null;
@@ -484,15 +590,15 @@ function refreshArchiveQuietly(){
  renderArchive();
 }
 function renderArchive(){
- const el=document.getElementById('archive');if(!el.classList.contains('open'))return;const host=document.getElementById('archiveText');host.replaceChildren();
+ const el=document.getElementById('archive');if(!el.classList.contains('open'))return;const host=document.getElementById('archiveText');updateArchiveNav();host.replaceChildren();
  if(archiveDetail){const back=append(host,'button','detailBack','‹ Back');back.onclick=closeArchiveDetail;if(archiveDetail.kind==='copies'){renderArchiveCopies(host);if(panelOpening){panelOpening=false;back.focus({preventScroll:true})}}else if(archiveDetail.kind==='postcard'){postcardPanel(host,archiveDetail.value,true)}else if(archiveDetail.kind==='destination'){renderDestination(host,archiveDetail.value)}else if(archiveDetail.kind==='relic'){const r=[...relics,...characterGifts].find(x=>x[0]===archiveDetail.value);if(!r)return;const [id,name,description]=r,count=Number(archiveState.items[id])||0;const art=append(host,'div','glassCard detailArt');art.append(relicArt(id,!count));append(art,'div','glassCardTitle',count?name:'Unknown relic');append(art,'div','glassMeta',count?'COLLECTED · '+count:'NOT YET DISCOVERED');append(art,'div','glassBody',count?description:'Somewhere in the universe, it is waiting.')}else{mailPanel(host,archiveDetail.value,true)}if(archiveDetail.origin){host.scrollTop=0;back.focus({preventScroll:true})}return}
- if(archiveTab==='log'){append(host,'div','glassSection','Recorded '+archiveState.visits+' journeys · '+worlds[world][0]);for(const x of archiveState.log.slice(0,5))card(host,x.world,dateLabel(x.at)+(x.manual?' · MANUAL JUMP':''),x.note);if(!archiveOnly&&!native){const copies=append(host,'button','pillButton','Archive copies');copies.onclick=showArchiveCopies}const guide=append(host,'button','pillButton','Quick guide');guide.onclick=showGuide}
+ if(archiveTab==='log'){append(host,'div','glassSection','Recorded '+archiveState.visits+' journeys · '+worlds[world][0]);for(const x of archiveState.log.slice(0,5))card(host,x.world,dateLabel(x.at)+(x.manual?' · MANUAL JUMP':''),x.note);if((!archiveOnly&&!native)||copyNative()){const copies=append(host,'button','pillButton','Archive copies');copies.onclick=showArchiveCopies}const guide=append(host,'button','pillButton','Quick guide');guide.onclick=showGuide}
  else if(archiveTab==='signals'){renderSignals(host)}else if(archiveTab==='mail'){renderCompanionMail(host)}
- else if(archiveTab==='map'){drawStarMap(host)}else if(archiveTab==='routine'){renderRoutine(host)}else if(archiveTab==='wishes'){renderWishes(host)}else if(archiveTab==='postcards'){append(host,'div','glassSection','POSTCARDS · '+archiveState.cards.length);if(!archiveState.cards.length)append(host,'div','glassBody','Another journey may bring a postcard.');for(const p of archiveState.cards)postcardPanel(host,p)}else{append(host,'div','glassSection','Stardust '+archiveState.dust+' · Collection '+[...relics,...characterGifts].filter(r=>archiveState.items[r[0]]>0).length+' / '+(relics.length+characterGifts.length));const g=append(host,'div','relicGrid');for(const [id,name] of [...relics,...characterGifts]){const count=Number(archiveState.items[id])||0;const n=append(g,'button','glassCard'+(count?'':' relicLocked'));n.type='button';n.append(relicArt(id,!count));append(n,'div','glassCardTitle',count?name.split(' / ')[0]:'Undiscovered');append(n,'div','glassMeta',count?'× '+count:'UNKNOWN');n.onclick=()=>showDetail('relic',id)}} 
+ else if(archiveTab==='map'){drawStarMap(host)}else if(archiveTab==='options'){append(host,'div','glassSection','DESKTOP OPTIONS');append(host,'div','glassBody',archiveOnly?'Use the app menu for pause, jump and rendering quality. Your local routine is available above.':'Rendering quality, display and previews are optional. Your local routine is available above.')}else if(archiveTab==='routine'){renderRoutine(host)}else if(archiveTab==='wishes'){renderWishes(host)}else if(archiveTab==='postcards'){append(host,'div','glassSection','POSTCARDS · '+archiveState.cards.length);if(!archiveState.cards.length)append(host,'div','glassBody','Another journey may bring a postcard.');for(const p of archiveState.cards)postcardPanel(host,p)}else{append(host,'div','glassSection','Stardust '+archiveState.dust+' · Collection '+[...relics,...characterGifts].filter(r=>archiveState.items[r[0]]>0).length+' / '+(relics.length+characterGifts.length));const g=append(host,'div','relicGrid');for(const [id,name] of [...relics,...characterGifts]){const count=Number(archiveState.items[id])||0;const n=append(g,'button','glassCard'+(count?'':' relicLocked'));n.type='button';n.append(relicArt(id,!count));append(n,'div','glassCardTitle',count?name.split(' / ')[0]:'Undiscovered');append(n,'div','glassMeta',count?'× '+count:'UNKNOWN');n.onclick=()=>showDetail('relic',id)}} 
 }
 function senderColor(name){return name==='River Song'?'#e3c1a4':name==='Missy'?'#c7a9e6':name==='TARDIS'?'#91b9ff':name==='Donna Noble'?'#e0aab0':name==='Kate Stewart'?'#a9c6b0':'#a6dcf7'}
 function openArchive(v){const el=document.getElementById('archive');const next=typeof v==='boolean'?v:!el.classList.contains('open');el.classList.toggle('open',next);el.inert=!next;el.setAttribute('aria-hidden',String(!next));if(next){archiveDetail=null;renderArchive()}else if(companionDemo){companionDemo=null}else if(archiveOnly){window.chrome?.webview?.postMessage('archive-close');window.webkit?.messageHandlers?.archiveClose?.postMessage('close')}}
-document.getElementById('archiveNav').addEventListener('click',e=>{const tab=e.target.dataset.tab;if(!['log','signals','mail','collection','map','postcards','wishes','routine'].includes(tab))return;selectArchiveTab(tab)});
+document.getElementById('archiveNav').addEventListener('click',e=>{const tab=e.target.dataset.tab;if(!Object.hasOwn(archiveGroups,tab))return;selectArchiveTab(tab)});
 addEventListener('keydown',e=>{if(guideOpen()){if(e.key==='Escape'){e.preventDefault();closeGuide()}else if(e.key==='Tab'){e.preventDefault();guideClose.focus({preventScroll:true})}return}if(e.key==='Escape'&&document.getElementById('archive').classList.contains('open'))openArchive(false)});
 function archiveSnapshot(){return {state:archiveState,world}}
 function loadArchiveSnapshot(data){if(!archiveOnly||!data||!data.state)return;archiveState=data.state;migrateUniverse(archiveState);world=Math.max(0,Math.min(worlds.length-1,Number(data.world)||0));nebula();ui();refreshWishBadge();refreshCompanionBadge();openArchive(true);if(archiveState.companion.pending.length)selectArchiveTab('signals')}
@@ -1061,7 +1167,7 @@ function frame(now){
  last=lastRender=now;t+=dt;flash=Math.max(0,flash-dt*.6);draw(dt);
 }
 function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'});if(!archiveOnly&&!paused&&active&&!document.hidden){catchUp();checkShower();refreshWishBadge()}if(!archiveOnly){companionTick();refreshCompanionBadge()}}
-window.wallpaper={pointer,gestureInput(...args){const was=gestureLastDown;gestureInput(...args);if(was!==gestureLastDown)nudgeRender(true)},desktopGestures(v){desktopGestures=!!v;resetGestures();if(!desktopGestures){callBeacon=null;nextLanding=null}},jump,archive:openArchive,guide:showGuide,previewEvent(id){if(native||archiveOnly||id!=='meteor'||(shower&&!shower.preview))return false;startShower(true);return true},acceptWish,resolveWish,acceptCompanion,resolveCompanion,archiveSnapshot,loadArchiveSnapshot,archiveText(){return ['TARDIS ARCHIVE',section('log'),'TRANSMISSIONS',section('mail'),'COLLECTION',section('collection')].join('\n\n────────────────\n\n')},toggle(){paused=!paused;if(paused)resetGestures();syncLoop();return paused},setPaused(v){paused=!!v;if(paused)resetGestures();syncLoop()},setActive(v){active=!!v;if(!active)resetGestures();syncLoop()},quality(v){if(!Object.hasOwn(modes,v))return;quality=v;resize();save();return quality},hud(){showHud=!showHud;ui()},native(){native=true;if(guideOpen())closeGuide(false);document.body.classList.add('native');refreshCompanionBadge()}};
+window.wallpaper={pointer,gestureInput(...args){const was=gestureLastDown;gestureInput(...args);if(was!==gestureLastDown)nudgeRender(true)},desktopGestures(v){desktopGestures=!!v;resetGestures();if(!desktopGestures){callBeacon=null;nextLanding=null}},jump,archive:openArchive,guide:showGuide,previewEvent(id){if(native||archiveOnly||id!=='meteor'||(shower&&!shower.preview))return false;startShower(true);return true},acceptWish,resolveWish,acceptCompanion,resolveCompanion,backupCommand,resolveBackup,reloadBackupSlot,archiveSnapshot,loadArchiveSnapshot,archiveText(){return ['TARDIS ARCHIVE',section('log'),'TRANSMISSIONS',section('mail'),'COLLECTION',section('collection')].join('\n\n────────────────\n\n')},toggle(){paused=!paused;if(paused)resetGestures();syncLoop();return paused},setPaused(v){paused=!!v;if(paused)resetGestures();syncLoop()},setActive(v){active=!!v;if(!active)resetGestures();syncLoop()},quality(v){if(!Object.hasOwn(modes,v))return;quality=v;resize();save();return quality},hud(){showHud=!showHud;ui()},native(){native=true;if(guideOpen())closeGuide(false);document.body.classList.add('native');refreshCompanionBadge()}};
 document.getElementById('companionPreview').addEventListener('click',openCompanionDemo);document.getElementById('eventPreview').addEventListener('click',()=>wallpaper.previewEvent('meteor'));function backgroundTarget(e){return e.target===c||e.target===document.body||e.target===document.documentElement}
 addEventListener('pointerdown',e=>{if(!native&&!archiveOnly&&!guideOpen()&&e.isPrimary&&e.button===0&&backgroundTarget(e)){gestureInput(true,e.clientX/W,e.clientY/H,true);nudgeRender(true);try{c.setPointerCapture(e.pointerId)}catch{}}});
 addEventListener('pointerup',e=>{if(!native&&!archiveOnly&&e.isPrimary&&e.button===0&&gestureLastDown){gestureInput(false,e.clientX/W,e.clientY/H,backgroundTarget(e));nudgeRender(true)}});
