@@ -1,4 +1,4 @@
-name: Quiet Layout 0.8.2 desktop build
+name: Blue Hour 0.8.3 macOS build
 on:
   push:
     branches: ['astra/flight-guide-v0.8.0']
@@ -6,39 +6,8 @@ on:
 permissions:
   contents: read
 env:
-  TARDIS_SCENE_SHA256: 1357fb6b80f7695aeb13d0ae9ed724762c528d25737b29d5d1bcb9dad784815b
+  TARDIS_SCENE_SHA256: bc0d02607b6ef855277026b0598f9e98d982e68bc3d320cdf63515c348247868
 jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - name: Publish Windows x64
-        run: dotnet publish desktop/windows/TardisDesktop.csproj -c Release -r win-x64 --self-contained true -o desktop/out/windows
-      - name: Validate Windows package and exact scene
-        shell: pwsh
-        run: |
-          $zip = "desktop/out/TARDIS-Desktop-v0.8.2-Windows-x64.zip"
-          Compress-Archive -Path desktop/out/windows/* -DestinationPath $zip -Force
-          Expand-Archive $zip desktop/out/verify-win -Force
-          $expect = (Get-FileHash desktop/scene/index.html -Algorithm SHA256).Hash
-          $actual = (Get-FileHash desktop/out/verify-win/scene/index.html -Algorithm SHA256).Hash
-          if ($expect -ne $actual) { throw "Packaged scene differs from branch source" }
-          if ($expect.ToLowerInvariant() -ne $env:TARDIS_SCENE_SHA256) { throw "Build input differs from the delivered offline release" }
-          $assembly = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path desktop/out/verify-win/TardisDesktop.dll).Path)
-          if ($assembly.Version.ToString() -ne "0.8.2.0") { throw "Wrong Windows assembly version: $($assembly.Version)" }
-          $exe = [IO.File]::ReadAllBytes((Resolve-Path desktop/out/verify-win/TardisDesktop.exe).Path)
-          $offset = [BitConverter]::ToInt32($exe,60)
-          if ([BitConverter]::ToUInt16($exe,($offset+4)) -ne 0x8664) { throw "Expected Windows x64" }
-          Write-Output "VERIFIED: Windows x64 v0.8.2, scene SHA256 $actual"
-          Write-Output "EXE Authenticode status: $((Get-AuthenticodeSignature desktop/out/verify-win/TardisDesktop.exe).Status)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TARDIS-Desktop-v0.8.2-Windows-x64
-          path: desktop/out/TARDIS-Desktop-v0.8.2-Windows-x64.zip
-          if-no-files-found: error
   macos:
     runs-on: macos-15-intel
     steps:
@@ -50,24 +19,27 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p desktop/out/verify-mac
-          mv desktop/out/TARDIS-Desktop-macOS-universal.zip desktop/out/TARDIS-Desktop-v0.8.2-macOS-universal.zip
-          ditto -x -k desktop/out/TARDIS-Desktop-v0.8.2-macOS-universal.zip desktop/out/verify-mac
+          mv desktop/out/TARDIS-Desktop-macOS-universal.zip desktop/out/TARDIS-Desktop-v0.8.3-macOS-universal.zip
+          ditto -x -k desktop/out/TARDIS-Desktop-v0.8.3-macOS-universal.zip desktop/out/verify-mac
           app='desktop/out/verify-mac/TARDIS Desktop.app'
           src="$(shasum -a 256 desktop/scene/index.html | cut -d ' ' -f 1)"
           packed="$(shasum -a 256 "$app/Contents/Resources/scene/index.html" | cut -d ' ' -f 1)"
           test "$src" = "$TARDIS_SCENE_SHA256"
           test "$src" = "$packed"
           lipo "$app/Contents/MacOS/TardisDesktop" -verify_arch x86_64 arm64
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = '0.8.2'
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" = '802'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = '0.8.3'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" = '803'
           codesign --verify --deep --strict "$app"
           codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Signature=|TeamIdentifier=' || true
-          printf '%s\n' "VERIFIED: Universal macOS v0.8.2, scene SHA256 $packed; ad-hoc code signature, not notarized"
+          printf '%s\n' "VERIFIED: Universal macOS v0.8.3, scene SHA256 $packed; ad-hoc code signature, not notarized"
       - uses: actions/upload-artifact@v4
         with:
-          name: TARDIS-Desktop-v0.8.2-macOS-universal
-          path: desktop/out/TARDIS-Desktop-v0.8.2-macOS-universal.zip
+          name: TARDIS-Desktop-v0.8.3-macOS-universal
+          path: desktop/out/TARDIS-Desktop-v0.8.3-macOS-universal.zip
           if-no-files-found: error
+      - name: Smoke-test actual macOS menu target and process exit
+        shell: bash
+        run: bash desktop/macos/smoke_menu.sh
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -77,23 +49,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify renderer and Gesture/Companion units
+      - name: Verify input and companion logic
         run: |
-          python3 -c "import hashlib,os,pathlib,re; p=pathlib.Path('desktop/scene/index.html'); b=p.read_bytes(); assert hashlib.sha256(b).hexdigest()==os.environ['TARDIS_SCENE_SHA256']; pathlib.Path('/tmp/archive-scene.js').write_text(re.search(r'<script>(.*?)</script>',b.decode(),re.S).group(1))"
-          node --check /tmp/archive-scene.js
           node desktop/tests/gestures.cjs
           node desktop/tests/companion.cjs
-      - name: Install standard Chromium test environment
+      - name: Verify current scene with two archive bridges and actual narrow Chromium
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
           npx playwright install --with-deps chromium --only-shell
-      - name: Test Quiet Layout in Chromium and both simulated backup bridges
-        run: node desktop/tests/archive-desktop-browser.cjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TARDIS-Desktop-v0.8.2-Quiet-Layout-browser
-          path: |
-            desktop/out/TARDIS-Desktop-0.8.2-Quiet-Layout.png
-            desktop/out/TARDIS-Desktop-0.8.2-Archive-preview.png
-            desktop/out/TARDIS-Desktop-0.8.2-Narrow-reading.png
-          if-no-files-found: error
+          node desktop/tests/archive-desktop-browser.cjs
