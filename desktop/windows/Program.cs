@@ -20,15 +20,21 @@ static class Program {
 sealed class Wallpaper : Form {
  readonly WebView2 web = new(){Dock=DockStyle.Fill};
  readonly NotifyIcon tray = new(){Icon=SystemIcons.Information,Text="TARDIS Desktop",Visible=true};
- readonly System.Windows.Forms.Timer timer = new(){Interval=50};
+ readonly System.Windows.Forms.Timer timer = new(){Interval=25};
  bool ready, paused, busy, embedded, autoPause=true, rendering=true, locked=false; IntPtr host;
  string quality="balanced"; int ticks;
- bool desktopGestures=true;
+ bool desktopGestures=true, gestureDown, gestureEligible;
+ string lastDesktopInput="";
+ bool guideAutoAttempted,guideOnLoad,archiveLoaded,archiveGuideShown;
+ WebView2? archiveView;
+ const string GuideSeenKey="FlightGuide08Seen";
  const string SettingsKey=@"Software\TardisDesktop";
  const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
  const string RunName="TardisDesktop";
  void LoadSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);quality=(string?)k.GetValue("Quality")??"balanced";if(quality is not ("eco" or "balanced" or "high"))quality="balanced";autoPause=(int)(k.GetValue("AutoPause",1)??1)!=0;desktopGestures=(int)(k.GetValue("DesktopGestures",1)??1)!=0;}
  void SaveSettings(){using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);k.SetValue("Quality",quality);k.SetValue("AutoPause",autoPause?1:0);k.SetValue("DesktopGestures",desktopGestures?1:0);}
+ bool GuideSeen(){try{using var k=Registry.CurrentUser.OpenSubKey(SettingsKey);return k?.GetValue(GuideSeenKey) is int n&&n==1;}catch{return false;}}
+ void MarkGuideSeen(){try{using var k=Registry.CurrentUser.CreateSubKey(SettingsKey);k.SetValue(GuideSeenKey,1);}catch{}}
  bool StartsAtLogin(){using var k=Registry.CurrentUser.OpenSubKey(RunKey);return k?.GetValue(RunName) is string;}
  void ToggleStartup(ToolStripMenuItem i){try{using var k=Registry.CurrentUser.CreateSubKey(RunKey);if(StartsAtLogin())k.DeleteValue(RunName,false);else k.SetValue(RunName,"\""+Application.ExecutablePath+"\"");i.Checked=StartsAtLogin();}catch(Exception ex){MessageBox.Show(ex.Message,"Startup setting");}}
  void SessionChanged(object sender,SessionSwitchEventArgs e){if(IsDisposed)return;try{BeginInvoke(new Action(()=>{if(e.Reason==SessionSwitchReason.SessionLock)locked=true;else if(e.Reason==SessionSwitchReason.SessionUnlock)locked=false;}));}catch{}}
@@ -39,12 +45,13 @@ sealed class Wallpaper : Form {
   LoadSettings();
   var menu=new ContextMenuStrip();
   menu.Items.Add("Archive / Incoming signals",null,async (_,_)=>await ShowArchive());
+  menu.Items.Add("Flight guide",null,async (_,_)=>await ShowArchive(true));
   menu.Items.Add("Time jump",null,async (_,_)=>await Script("wallpaper.jump()"));
   menu.Items.Add("Pause / resume",null,async (_,_)=>{paused=!paused;await Script("wallpaper.setPaused("+(paused?"true":"false")+")");});
   menu.Items.Add("Toggle HUD",null,async (_,_)=>await Script("wallpaper.hud()"));
   var perf=new ToolStripMenuItem("Performance");
   foreach(var name in new[]{"eco","balanced","high"}){
-   var option=new ToolStripMenuItem(name=="eco"?"Eco · 15 FPS":name=="balanced"?"Balanced · 30 FPS":"High · 60 FPS"){Checked=quality==name,Tag=name};
+   var option=new ToolStripMenuItem(name=="eco"?"Eco · up to 14 FPS":name=="balanced"?"Balanced · up to 24 FPS":"High · up to 40 FPS"){Checked=quality==name,Tag=name};
    option.Click+=async (_,_)=>{quality=name;SaveSettings();foreach(ToolStripMenuItem p in perf.DropDownItems)p.Checked=(string?)p.Tag==quality;await Script("wallpaper.quality('"+quality+"')");};perf.DropDownItems.Add(option);
   }
   menu.Items.Add(perf);
@@ -73,20 +80,27 @@ sealed class Wallpaper : Form {
    core.NewWindowRequested+=(_,e)=>e.Handled=true;
    core.WebResourceRequested+=(_,e)=>{if(!e.Request.Uri.StartsWith("https://tardis.local/",StringComparison.OrdinalIgnoreCase))e.Response=core.Environment.CreateWebResourceResponse(null,403,"Blocked","");};
    core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
-   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native();wallpaper.desktopGestures("+(desktopGestures?"true":"false")+")");await Script("wallpaper.quality(\'"+quality+"\')");timer.Start();};
+   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native();wallpaper.desktopGestures("+(desktopGestures?"true":"false")+")");await Script("wallpaper.quality(\'"+quality+"\')");timer.Start();if(!guideAutoAttempted){guideAutoAttempted=true;if(!GuideSeen())await ShowArchive(true);}};
+   await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__TARDIS_NATIVE_HOST=true;");
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){MessageBox.Show("TARDIS Desktop could not start. Check the Microsoft WebView2 Runtime.\n"+ex.Message);Close();}
  }
  Form? archiveWindow;
- async Task ShowArchive(){
+ bool archiveOpening;
+ async Task OpenArchiveGuide(CoreWebView2 core){
+  try{var opened=await core.ExecuteScriptAsync("typeof wallpaper.guide === 'function' && (wallpaper.guide(),true)");archiveGuideShown=opened=="true";}catch{}
+ }
+ async Task ShowArchive(bool guide=false){
   if(!ready||IsDisposed)return;
-  if(archiveWindow is {IsDisposed:false}){archiveWindow.Activate();return;}
+  if(archiveWindow is {IsDisposed:false}){archiveWindow.Activate();if(guide){if(archiveLoaded&&archiveView?.CoreWebView2 is { } existing)await OpenArchiveGuide(existing);else guideOnLoad=true;}return;}
+  if(archiveOpening){guideOnLoad|=guide;return;}
+  archiveOpening=true;guideOnLoad=guide;archiveLoaded=archiveGuideShown=false;
   try{
    string snapshot=await web.ExecuteScriptAsync("wallpaper.archiveSnapshot()");
    var dialog=new Form(){Text="TARDIS · Archive",Size=new Size(560,700),MinimumSize=new Size(360,440),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(3,7,17),ShowInTaskbar=true};
    archiveWindow=dialog;
-   var view=new WebView2(){Dock=DockStyle.Fill};dialog.Controls.Add(view);
-   dialog.FormClosed+=(_,_)=>{archiveWindow=null;view.Dispose();dialog.Dispose();};
+   var view=new WebView2(){Dock=DockStyle.Fill};archiveView=view;dialog.Controls.Add(view);
+   dialog.FormClosed+=(_,_)=>{if(archiveGuideShown)MarkGuideSeen();archiveWindow=null;archiveView=null;archiveLoaded=archiveGuideShown=guideOnLoad=false;view.Dispose();dialog.Dispose();};
    dialog.Show();
    await view.EnsureCoreWebView2Async(web.CoreWebView2.Environment);
    if(dialog.IsDisposed)return;
@@ -99,6 +113,7 @@ sealed class Wallpaper : Form {
     if(dialog.IsDisposed||e.Source!="https://tardis.local/index.html")return;
     var message=e.TryGetWebMessageAsString();
     if(message=="archive-close"){dialog.Close();return;}
+    if(message=="guide-seen"){MarkGuideSeen();return;}
     if(message.StartsWith("companion:",StringComparison.Ordinal)){
      try{var value=System.Text.Json.JsonSerializer.Serialize(message.Substring(10));var result=await web.ExecuteScriptAsync("wallpaper.acceptCompanion("+value+")");if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveCompanion("+result+")");}
      catch{if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveCompanion({ok:false})");}
@@ -109,28 +124,38 @@ sealed class Wallpaper : Form {
      catch{if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveWish({ok:false})");}
     }
    };
-   await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__TARDIS_ARCHIVE_ONLY=true");
-   core.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess&&!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.loadArchiveSnapshot("+snapshot+")");};
+   await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__TARDIS_NATIVE_HOST=true;window.__TARDIS_ARCHIVE_ONLY=true;");
+   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess||dialog.IsDisposed)return;await core.ExecuteScriptAsync("wallpaper.loadArchiveSnapshot("+snapshot+")");if(dialog.IsDisposed)return;archiveLoaded=true;if(guideOnLoad){guideOnLoad=false;await OpenArchiveGuide(core);}};
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){archiveWindow?.Close();MessageBox.Show(ex.Message,"TARDIS Archive");}
+  finally{archiveOpening=false;}
  }
- async Task Script(string code){if(!ready||IsDisposed)return;try{await web.ExecuteScriptAsync(code);}catch{}}
+ async Task Script(string code){if(!ready||IsDisposed)return;try{await web.ExecuteScriptAsync(code);}catch{lastDesktopInput="";}}
  async Task Tick(){
   if(busy||!ready||IsDisposed)return;busy=true;
   try{
    if(embedded && !Native.IsWindow(host)){timer.Stop();Close();return;}
-   if(ticks++%10==0){bool next=!locked&&(!autoPause||!embedded||!FullscreenOnPrimary());if(next!=rendering){rendering=next;await Script("wallpaper.setActive("+(rendering?"true":"false")+")");}}
+   if(ticks++%20==0){bool next=!locked&&(!autoPause||!embedded||!FullscreenOnPrimary());if(next!=rendering){rendering=next;await Script("wallpaper.setActive("+(rendering?"true":"false")+")");}}
    if(!rendering||paused)return;
    var pt=PointToClient(Cursor.Position);bool inside=ClientRectangle.Contains(pt);
    if(embedded){var fg=Native.GetForegroundWindow();var cls=Native.ClassName(fg);inside&=cls is "Progman" or "WorkerW" or "Shell_TrayWnd";}
    string x=((double)pt.X/Math.Max(1,ClientSize.Width)).ToString("F4",CultureInfo.InvariantCulture);
    string y=((double)pt.Y/Math.Max(1,ClientSize.Height)).ToString("F4",CultureInfo.InvariantCulture);
    if(embedded){
-    // Poll only the left button; never install a global hook or consume a click.
+    // Observe ordinary desktop input without a mouse hook or consuming the click.
     bool down=(Native.GetAsyncKeyState(1)&0x8000)!=0;
-    var screen=Cursor.Position;var hit=Native.WindowFromPoint(new Native.POINT{X=screen.X,Y=screen.Y});var hitClass=Native.ClassName(hit);
-    bool desktopHit=inside&&(hitClass is "Progman" or "WorkerW" or "SHELLDLL_DefView" or "SysListView32");
-    await Script("wallpaper.pointer("+x+","+y+","+(inside?"true":"false")+");wallpaper.gestureInput("+(down?"true":"false")+","+x+","+y+","+(desktopGestures&&desktopHit?"true":"false")+")");
+    bool enabled=desktopGestures&&inside;
+    if(!enabled)gestureEligible=false;
+    if(enabled&&down!=gestureDown){
+     var screen=Cursor.Position;var point=new Native.POINT{X=screen.X,Y=screen.Y};
+     if(down)gestureEligible=Native.IsEmptyDesktopPoint(point);
+     else if(gestureEligible)gestureEligible=Native.IsEmptyDesktopPoint(point);
+    }
+    bool clear=enabled&&(!(down||gestureDown)||gestureEligible);
+    gestureDown=down;
+    if(!down)gestureEligible=false;
+    string script="wallpaper.pointer("+x+","+y+","+(inside?"true":"false")+");wallpaper.gestureInput("+(down?"true":"false")+","+x+","+y+","+(clear?"true":"false")+")";
+    if(script!=lastDesktopInput){lastDesktopInput=script;await Script(script);}
    }
   }finally{busy=false;}
  }
@@ -166,6 +191,19 @@ static class Native {
  [StructLayout(LayoutKind.Sequential)] internal struct RECT{public int Left,Top,Right,Bottom;}
  [StructLayout(LayoutKind.Sequential)] internal struct POINT{public int X,Y;}
  internal delegate bool EnumProc(IntPtr hwnd,IntPtr param);
+ [DllImport("oleacc.dll")] static extern int AccessibleObjectFromPoint(POINT pt,[MarshalAs(UnmanagedType.Interface)]out Accessibility.IAccessible? item,[MarshalAs(UnmanagedType.Struct)]out object child);
+ internal static bool IsEmptyDesktopPoint(POINT point){
+  var cls=ClassName(WindowFromPoint(point));
+  if(cls is "Progman" or "WorkerW")return true;
+  if(cls is not ("SysListView32" or "SHELLDLL_DefView"))return false;
+  // In Explorer the same ListView window contains both icons and background.
+  // Accept only the root list (CHILDID_SELF, ROLE_SYSTEM_LIST), not icon children.
+  try{return AccessibleObjectFromPoint(point,out var item,out var child)==0
+      &&item!=null&&child is int id&&id==0&&item.get_accRole(id) is int role&&role==0x21;}
+  catch(COMException){return false;}
+  catch(InvalidCastException){return false;}
+ }
+
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] internal static extern IntPtr FindWindow(string cls,string? title);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] internal static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string cls,string? title);
  [DllImport("user32.dll")] internal static extern bool EnumWindows(EnumProc cb,IntPtr l);
