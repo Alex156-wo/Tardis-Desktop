@@ -1,0 +1,36 @@
+name: Flight Guide macOS alternate standard runner
+on:
+  push:
+    branches: ['astra/flight-guide-v0.8.0']
+    paths: ['.github/workflows/desktop-flight-guide-macos-intel.yml']
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build macOS universal
+        run: bash desktop/macos/build.sh
+      - name: Validate macOS archive, architecture, version and exact scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p desktop/out/verify-mac
+          mv desktop/out/TARDIS-Desktop-macOS-universal.zip desktop/out/TARDIS-Desktop-v0.8.0-macOS-universal.zip
+          ditto -x -k desktop/out/TARDIS-Desktop-v0.8.0-macOS-universal.zip desktop/out/verify-mac
+          app='desktop/out/verify-mac/TARDIS Desktop.app'
+          src="$(shasum -a 256 desktop/scene/index.html | cut -d ' ' -f 1)"
+          packed="$(shasum -a 256 "$app/Contents/Resources/scene/index.html" | cut -d ' ' -f 1)"
+          test "$src" = 'd98af7eb304b0d1c7dcb5afd0b03dcb563d59e0ae0a12fe82d0557249a0e3fbe'
+          test "$src" = "$packed"
+          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/TardisDesktop"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = '0.8.0'
+          codesign --verify --deep --strict "$app"
+          codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Signature=|TeamIdentifier=' || true
+          printf '%s\n' "VERIFIED: Universal macOS v0.8.0, scene SHA256 $packed; ad-hoc code signature, not notarized"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TARDIS-Desktop-v0.8.0-macOS-universal
+          path: desktop/out/TARDIS-Desktop-v0.8.0-macOS-universal.zip
+          if-no-files-found: error
