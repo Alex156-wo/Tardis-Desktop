@@ -2,7 +2,7 @@ name: Flight Guide native candidate
 on:
   push:
     branches: ['astra/flight-guide-v0.8.0']
-    paths: ['desktop/**', '.github/workflows/desktop-flight-guide.yml']
+    paths: ['desktop/**']
 permissions:
   contents: read
 jobs:
@@ -55,7 +55,7 @@ jobs:
           packed="$(shasum -a 256 "$app/Contents/Resources/scene/index.html" | cut -d ' ' -f 1)"
           test "$src" = 'd98af7eb304b0d1c7dcb5afd0b03dcb563d59e0ae0a12fe82d0557249a0e3fbe'
           test "$src" = "$packed"
-          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/TardisDesktop"
+          lipo "$app/Contents/MacOS/TardisDesktop" -verify_arch x86_64 arm64
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = '0.8.0'
           codesign --verify --deep --strict "$app"
           codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Signature=|TeamIdentifier=' || true
