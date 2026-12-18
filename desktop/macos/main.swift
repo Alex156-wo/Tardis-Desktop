@@ -125,7 +125,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         run("wallpaper.native();wallpaper.desktopGestures(" + (desktopGestures ? "true" : "false") + ");wallpaper.setPaused(" + (paused ? "true" : "false") + ");wallpaper.quality(\'" + quality + "\')")
         if !guideAutoAttempted {
             guideAutoAttempted = true
-            if !prefs.bool(forKey: guideSeenKey) { showArchive(guide: true) }
+            if !prefs.bool(forKey: guideSeenKey) { presentArchive(guide: true) }
         }
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -238,15 +238,15 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
     }
     var archiveWindow: NSWindow?
     var archiveView: WKWebView?
-    @objc func showArchive() { showArchive(guide: false) }
-    @objc func showGuide() { showArchive(guide: true) }
+    @objc func showArchive() { presentArchive(guide: false) }
+    @objc func showGuide() { presentArchive(guide: true) }
     func openArchiveGuide(_ view: WKWebView) {
         view.evaluateJavaScript("typeof wallpaper.guide === 'function' && (wallpaper.guide(),true)") { [weak self, weak view] result, _ in
             guard let self = self, let view = view, view === self.archiveView else { return }
             self.archiveGuideShown = (result as? Bool) == true
         }
     }
-    func showArchive(guide: Bool) {
+    func presentArchive(guide: Bool) {
         if let existing = archiveWindow, existing.isVisible {
             existing.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
             if guide { if archiveLoaded, let view = archiveView { openArchiveGuide(view) } else { guideOnArchiveLoad = true } }
