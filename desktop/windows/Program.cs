@@ -2,6 +2,8 @@ using System;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Text;
+using System.Text.Json;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -76,11 +78,11 @@ sealed class Wallpaper : Form {
    var core=web.CoreWebView2;
    core.Settings.AreDevToolsEnabled=false;core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.AreBrowserAcceleratorKeysEnabled=false;core.Settings.IsStatusBarEnabled=false;
    core.SetVirtualHostNameToFolderMapping("tardis.local",Path.Combine(AppContext.BaseDirectory,"scene"),CoreWebView2HostResourceAccessKind.DenyCors);
-   core.NavigationStarting+=(_,e)=>{if(!e.Uri.StartsWith("https://tardis.local/",StringComparison.OrdinalIgnoreCase))e.Cancel=true;};
+   core.NavigationStarting+=(_,e)=>{if(!e.Uri.StartsWith("https://tardis.local/",StringComparison.OrdinalIgnoreCase))e.Cancel=true;else{ready=false;timer.Stop();}};
    core.NewWindowRequested+=(_,e)=>e.Handled=true;
    core.WebResourceRequested+=(_,e)=>{if(!e.Request.Uri.StartsWith("https://tardis.local/",StringComparison.OrdinalIgnoreCase))e.Response=core.Environment.CreateWebResourceResponse(null,403,"Blocked","");};
    core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
-   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native();wallpaper.desktopGestures("+(desktopGestures?"true":"false")+")");await Script("wallpaper.quality(\'"+quality+"\')");timer.Start();if(!guideAutoAttempted){guideAutoAttempted=true;if(!GuideSeen())await ShowArchive(true);}};
+   core.NavigationCompleted+=async (_,e)=>{if(!e.IsSuccess)return;ready=true;if(embedded)await Script("wallpaper.native();wallpaper.desktopGestures("+(desktopGestures?"true":"false")+")");await Script("wallpaper.quality(\'"+quality+"\')");await Script("wallpaper.setPaused("+(paused?"true":"false")+");wallpaper.setActive("+(rendering?"true":"false")+")");timer.Start();if(!guideAutoAttempted){guideAutoAttempted=true;if(!GuideSeen())await ShowArchive(true);}};
    await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__TARDIS_NATIVE_HOST=true;");
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){MessageBox.Show("TARDIS Desktop could not start. Check the Microsoft WebView2 Runtime.\n"+ex.Message);Close();}
@@ -114,6 +116,7 @@ sealed class Wallpaper : Form {
     var message=e.TryGetWebMessageAsString();
     if(message=="archive-close"){dialog.Close();return;}
     if(message=="guide-seen"){MarkGuideSeen();return;}
+    if(message.StartsWith("backup:",StringComparison.Ordinal)){await HandleBackup(dialog,core,message);return;}
     if(message.StartsWith("companion:",StringComparison.Ordinal)){
      try{var value=System.Text.Json.JsonSerializer.Serialize(message.Substring(10));var result=await web.ExecuteScriptAsync("wallpaper.acceptCompanion("+value+")");if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveCompanion("+result+")");}
      catch{if(!dialog.IsDisposed)await core.ExecuteScriptAsync("wallpaper.resolveCompanion({ok:false})");}
@@ -129,6 +132,86 @@ sealed class Wallpaper : Form {
    core.Navigate("https://tardis.local/index.html");
   }catch(Exception ex){archiveWindow?.Close();MessageBox.Show(ex.Message,"TARDIS Archive");}
   finally{archiveOpening=false;}
+ }
+ const int MaxBackup=2*1024*1024, MaxBackupMessage=5*1024*1024;
+ static readonly UTF8Encoding BackupUtf8=new(false,true);
+ bool backupBusy;
+ static bool BackupTrue(JsonElement obj,string key)=>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(key,out var v)&&v.ValueKind==JsonValueKind.True;
+ static string BackupPath(string selected){
+  var path=Path.GetFullPath(selected);
+  if(path.StartsWith(@"\\",StringComparison.Ordinal)||path.Length<4||path[1]!=':'||path.IndexOf(':',2)>=0||
+     !string.Equals(Path.GetExtension(path),".json",StringComparison.OrdinalIgnoreCase))
+   throw new IOException("Select a local .json archive.");
+  return path;
+ }
+ static string BackupName(JsonElement obj){
+  if(obj.TryGetProperty("name",out var n)&&n.ValueKind==JsonValueKind.String){
+   var s=n.GetString()??"";
+   if(s.Length is >5 and <=96&&System.Text.RegularExpressions.Regex.IsMatch(s,@"^[A-Za-z0-9][A-Za-z0-9._-]*\.json$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return s;
+  }
+  return "TARDIS-archive.json";
+ }
+ static async Task<string> ReadBackup(string path){
+  await using var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,8192,true);
+  if(f.Length==0||f.Length>MaxBackup)throw new IOException("Invalid archive size.");
+  var bytes=new byte[(int)f.Length];await f.ReadExactlyAsync(bytes);
+  if(f.ReadByte()!=-1)throw new IOException("Archive changed while reading.");
+  var start=bytes.Length>=3&&bytes[0]==0xef&&bytes[1]==0xbb&&bytes[2]==0xbf?3:0;
+  return BackupUtf8.GetString(bytes,start,bytes.Length-start);
+ }
+ async Task HandleBackup(Form dialog,CoreWebView2 core,string message){
+  async Task Reply(object result){
+   if(dialog.IsDisposed)return;
+   try{await core.ExecuteScriptAsync("wallpaper.resolveBackup("+JsonSerializer.Serialize(result)+")");}catch{}
+  }
+  if(backupBusy){await Reply(new{ok=false,error="An archive file operation is already open."});return;}
+  backupBusy=true;
+  try{
+   if(message.Length>MaxBackupMessage+7||Encoding.UTF8.GetByteCount(message)>MaxBackupMessage+7){
+    await Reply(new{ok=false,error="Archive request is too large."});return;
+   }
+   var raw=message.Substring(7);
+   using var request=JsonDocument.Parse(raw);
+   var command=request.RootElement;
+   if(command.ValueKind!=JsonValueKind.Object||!command.TryGetProperty("op",out var opValue)||opValue.ValueKind!=JsonValueKind.String){
+    await Reply(new{ok=false,error="Invalid archive request."});return;
+   }
+   var op=opValue.GetString();
+   if(op=="pick"){
+    using var picker=new OpenFileDialog{Title="Open a TARDIS backup",Filter="TARDIS archives (*.json)|*.json",CheckPathExists=true,CheckFileExists=true,Multiselect=false,RestoreDirectory=true};
+    if(picker.ShowDialog(dialog)!=DialogResult.OK){await Reply(new{ok=false,cancelled=true});return;}
+    await Reply(new{ok=true,fileText=await ReadBackup(BackupPath(picker.FileName))});return;
+   }
+   if(op is not ("status" or "save" or "switch" or "export")){await Reply(new{ok=false,error="Unknown archive request."});return;}
+   if(!ready||web.IsDisposed){await Reply(new{ok=false,error="The wallpaper is not ready."});return;}
+   var resultText=await web.ExecuteScriptAsync("wallpaper.backupCommand("+JsonSerializer.Serialize(raw)+")");
+   if(dialog.IsDisposed)return;
+   if(resultText.Length>MaxBackupMessage){await Reply(new{ok=false,error="Archive response is too large."});return;}
+   using var resultDoc=JsonDocument.Parse(resultText);
+   var result=resultDoc.RootElement;
+   if(result.ValueKind!=JsonValueKind.Object){await Reply(new{ok=false,error="The wallpaper could not handle this archive request."});return;}
+   if(op=="export"&&BackupTrue(result,"ok")){
+    if(!result.TryGetProperty("text",out var v)||v.ValueKind!=JsonValueKind.String){await Reply(new{ok=false,error="No archive file was returned."});return;}
+    var text=v.GetString()??"";
+    if(text.Length==0||BackupUtf8.GetByteCount(text)>MaxBackup){await Reply(new{ok=false,error="Archive backup exceeds 2 MiB."});return;}
+    using var picker=new SaveFileDialog{Title="Save a TARDIS backup",Filter="TARDIS archives (*.json)|*.json",DefaultExt="json",FileName=BackupName(result),AddExtension=true,OverwritePrompt=false,CheckPathExists=true,RestoreDirectory=true};
+    if(picker.ShowDialog(dialog)!=DialogResult.OK){await Reply(new{ok=false,cancelled=true});return;}
+    var path=BackupPath(picker.FileName);
+    var temp=Path.Combine(Path.GetDirectoryName(path)!,".tardis-"+Guid.NewGuid().ToString("N")+".tmp");
+    try{await File.WriteAllTextAsync(temp,text,BackupUtf8);File.Move(temp,path,false);}
+    finally{if(File.Exists(temp))try{File.Delete(temp);}catch{}}
+    await Reply(new{ok=true,message="Backup saved."});return;
+   }
+   if(op=="switch"&&BackupTrue(result,"ok")&&BackupTrue(result,"switching")){
+    dialog.Close();
+    if(!web.IsDisposed&&ready)await web.ExecuteScriptAsync("wallpaper.reloadBackupSlot()");
+    return;
+   }
+   await Reply(result);
+  }catch(JsonException){await Reply(new{ok=false,error="Invalid archive request JSON."});}
+  catch(DecoderFallbackException){await Reply(new{ok=false,error="Select a UTF-8 JSON backup no larger than 2 MiB."});}
+  catch(Exception){await Reply(new{ok=false,error="The archive file operation did not complete."});}
+  finally{backupBusy=false;}
  }
  async Task Script(string code){if(!ready||IsDisposed)return;try{await web.ExecuteScriptAsync(code);}catch{lastDesktopInput="";}}
  async Task Tick(){
